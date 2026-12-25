@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import RecipeForm from "@/components/recipes/RecipeForm";
 
 import { getServerSession } from "next-auth";
@@ -12,9 +12,13 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: EditRecipePageProps) {
   const { id } = await params;
-  const recipe = await db.query.recipes.findFirst({
-    where: eq(recipes.id, id),
-  });
+  const session = await getServerSession(authOptions);
+  const recipe = session
+    ? await db.query.recipes.findFirst({
+        where: and(eq(recipes.id, id), eq(recipes.familyId, session.user.familyId)),
+        columns: { title: true },
+      })
+    : undefined;
 
   return {
     title: recipe ? `Edit: ${recipe.title}` : "Edit Recipe",

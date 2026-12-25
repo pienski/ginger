@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { del } from "@vercel/blob";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
+import { deleteStoredPhoto, isOwnPhoto, isStoredPhoto } from "@/lib/photos";
 import { eq, and, or } from "drizzle-orm";
 
 export async function GET(
@@ -49,10 +49,30 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { title, description, photo_url, photo_position, tags, servings, ingredients, use_ingredient_groups, directions, notes, source_url, isShared } = body;
+    const { title, description, photo_position, tags, servings, ingredients, use_ingredient_groups, directions, notes, source_url, isShared } = body;
 
     if (!title || !servings || !ingredients || !directions) {
       return new NextResponse("Missing required fields", { status: 400 });
+    }
+
+    const ownRecipe = and(eq(recipes.id, id), eq(recipes.familyId, session.user.familyId));
+    const existing = await db.query.recipes.findFirst({
+      where: ownRecipe,
+      columns: { photo_url: true },
+    });
+    if (!existing) {
+      return new NextResponse("Not Found", { status: 404 });
+    }
+
+    // Only /api/upload may attach stored photos. Otherwise a recipe could claim
+    // another recipe's photo, and deleting one would delete the other's.
+    let photo_url: string | null = body.photo_url || null;
+    if (isStoredPhoto(photo_url) && photo_url !== existing.photo_url) {
+      if (!isOwnPhoto(photo_url, id)) {
+        return new NextResponse("This photo belongs to another recipe. Upload it instead.", { status: 400 });
+      }
+      // Outdated version of this recipe's photo (e.g. replaced from another tab).
+      photo_url = existing.photo_url;
     }
 
     const [updatedRecipe] = await db
@@ -72,11 +92,16 @@ export async function PUT(
         source_url,
         updated_at: new Date(),
       })
-      .where(and(eq(recipes.id, id), eq(recipes.familyId, session.user.familyId)))
+      .where(ownRecipe)
       .returning();
 
     if (!updatedRecipe) {
       return new NextResponse("Not Found", { status: 404 });
+    }
+
+    // The photo was removed or replaced by an external link.
+    if (existing.photo_url !== photo_url) {
+      await deleteStoredPhoto(existing.photo_url);
     }
 
     return NextResponse.json(updatedRecipe);
@@ -107,13 +132,7 @@ export async function DELETE(
       return new NextResponse("Not Found", { status: 404 });
     }
 
-    if (deletedRecipe.photo_url) {
-      try {
-        await del(deletedRecipe.photo_url);
-      } catch (blobError) {
-        console.error("Failed to delete image from blob storage:", blobError);
-      }
-    }
+    await deleteStoredPhoto(deletedRecipe.photo_url);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

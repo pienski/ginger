@@ -1,26 +1,28 @@
-import { withAuth } from "next-auth/middleware";
+import { NextResponse, type NextRequest } from "next/server";
+import { getToken } from "next-auth/jwt";
 
-export default withAuth({
-  pages: {
-    signIn: "/login",
-  },
-  callbacks: {
-    authorized: ({ token }) => {
-      // Ensure the user has a valid token with a familyId
-      // This forces old sessions to be logged out and redirects to /login
-      return !!token && !!token.familyId;
-    },
-  },
-});
+// First line of defence only: pages, API routes and server actions still check the
+// session themselves and scope their queries by family.
+export async function proxy(request: NextRequest) {
+  // Requiring familyId forces sessions from before families existed to log in again.
+  const token = await getToken({ req: request });
+  if (token?.familyId) return NextResponse.next();
+
+  const { pathname, search } = request.nextUrl;
+
+  // Redirecting a fetch() would hand the client the login page as a "success".
+  if (pathname.startsWith("/api/")) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
+  return NextResponse.redirect(loginUrl);
+}
 
 export const config = {
-  matcher: [
-    "/recipes/:path*",
-    "/history/:path*",
-    "/grocery/:path*",
-    "/api/recipes/:path*",
-    "/api/history/:path*",
-    "/api/grocery/:path*",
-    "/api/parse/:path*",
-  ],
+  // Protect everything by default, so new routes are covered automatically.
+  // Exceptions: NextAuth endpoints, the login page, Next.js internals and
+  // root-level static files (icons).
+  matcher: ["/((?!api/auth/|login$|_next/|[^/]+\\.(?:ico|png|svg|webp)$).*)"],
 };

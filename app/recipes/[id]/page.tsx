@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes, mealPlan } from "@/lib/db/schema";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, or } from "drizzle-orm";
 import IngredientList from "@/components/recipes/IngredientList";
 import DirectionSteps from "@/components/recipes/DirectionSteps";
 import DeleteButton from "@/components/recipes/DeleteButton";
@@ -19,11 +20,24 @@ import { Pencil, StickyNote, ExternalLink } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
+// Only recipes the user may read: their family's own, or shared ones.
+// Cached so generateMetadata and the page share one query per request.
+const getReadableRecipe = cache(async (id: string) => {
+  const session = await getServerSession(authOptions);
+  if (!session) return undefined;
+
+  return db.query.recipes.findFirst({
+    where: and(
+      eq(recipes.id, id),
+      or(eq(recipes.familyId, session.user.familyId), eq(recipes.isShared, true)),
+    ),
+    with: { family: true },
+  });
+});
+
 export async function generateMetadata({ params }: RecipeDetailPageProps) {
   const { id } = await params;
-  const recipe = await db.query.recipes.findFirst({
-    where: eq(recipes.id, id),
-  });
+  const recipe = await getReadableRecipe(id);
 
   return {
     title: recipe ? recipe.title : "Recipe Not Found",
@@ -42,13 +56,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
 
   const { id } = await params;
   
-  const recipe = await db.query.recipes.findFirst({
-    where: eq(recipes.id, id),
-    with: {
-      createdByUser: true,
-      family: true,
-    }
-  });
+  const recipe = await getReadableRecipe(id);
 
   if (!recipe) {
     notFound();

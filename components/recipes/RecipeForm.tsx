@@ -582,7 +582,20 @@ export default function RecipeForm({
   );
   const [isShared, setIsShared] = useState(initialData?.isShared || false);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // A newly picked photo is only previewed (via an object URL in photoUrl) and is
+  // uploaded on save: uploading overwrites the recipe's current photo, which must
+  // survive a cancelled edit.
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  // Set once a new recipe is created, so that retrying after a failed photo
+  // upload updates that recipe instead of creating a duplicate.
+  const createdRecipeIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!photoUrl.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
+
+  const handlePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -591,25 +604,11 @@ export default function RecipeForm({
 
     try {
       const optimized = await optimizeImageForUpload(file);
-
-      const formData = new FormData();
-      formData.append("file", optimized);
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to upload image");
-      }
-
-      const blob = await response.json();
-      setPhotoUrl(blob.url);
+      setPendingPhoto(optimized);
+      setPhotoUrl(URL.createObjectURL(optimized));
       setPhotoPosition("50% 50%"); // new image: reset focal point to center
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload image");
+      setError(err instanceof Error ? err.message : "Failed to process image");
     } finally {
       setIsUploading(false);
     }
@@ -1194,7 +1193,8 @@ export default function RecipeForm({
     const recipeData = {
       title,
       description,
-      photo_url: photoUrl,
+      // With a pending upload, keep the current photo until it is replaced below.
+      photo_url: pendingPhoto ? (initialData?.photo_url ?? null) : photoUrl,
       photo_position: photoUrl ? photoPosition : null,
       servings: Number(servings) || 1,
       tags,
@@ -1207,10 +1207,9 @@ export default function RecipeForm({
     };
 
     try {
-      const url = isEditing
-        ? `/api/recipes/${initialData?.id}`
-        : "/api/recipes";
-      const method = isEditing ? "PUT" : "POST";
+      const existingId = isEditing ? initialData?.id : createdRecipeIdRef.current;
+      const url = existingId ? `/api/recipes/${existingId}` : "/api/recipes";
+      const method = existingId ? "PUT" : "POST";
 
       const res = await fetch(url, {
         method,
@@ -1218,9 +1217,30 @@ export default function RecipeForm({
         body: JSON.stringify(recipeData),
       });
 
-      if (!res.ok) throw new Error("Failed to save recipe");
+      if (!res.ok) {
+        const message = res.status === 400 ? await res.text() : "";
+        throw new Error(message || "Failed to save recipe");
+      }
 
-      const data = await res.json();
+      let data = await res.json();
+      if (!isEditing) createdRecipeIdRef.current = data.id;
+
+      if (pendingPhoto) {
+        const formData = new FormData();
+        formData.append("file", pendingPhoto);
+        formData.append("recipeId", data.id);
+
+        const uploadRes = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        if (!uploadRes.ok) {
+          throw new Error(
+            "The recipe was saved, but its photo could not be uploaded. Save again to retry.",
+          );
+        }
+        data = await uploadRes.json();
+      }
 
       if (isEditing) {
         updateRecipeInSession(data);
@@ -1328,7 +1348,7 @@ export default function RecipeForm({
                 <input
                   type="file"
                   accept="image/*,.heic,.heif"
-                  onChange={handleFileUpload}
+                  onChange={handlePhotoSelected}
                   disabled={isUploading}
                   className="block w-full text-sm text-gray-500 dark:text-gray-400
                   file:mr-4 file:py-2 file:px-4
@@ -1345,9 +1365,12 @@ export default function RecipeForm({
                   <input
                     type="url"
                     className="flex-1 border dark:border-zinc-800 rounded-md px-3 py-1 text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-                    value={photoUrl}
-                    onChange={(e) => setPhotoUrl(e.target.value)}
-                    placeholder="https://..."
+                    value={pendingPhoto ? "" : photoUrl}
+                    onChange={(e) => {
+                      setPendingPhoto(null);
+                      setPhotoUrl(e.target.value);
+                    }}
+                    placeholder={pendingPhoto ? pendingPhoto.name : "https://..."}
                   />
                 </div>
                 {isUploading && (
@@ -1361,6 +1384,7 @@ export default function RecipeForm({
                     position={photoPosition}
                     onChange={setPhotoPosition}
                     onRemove={() => {
+                      setPendingPhoto(null);
                       setPhotoUrl("");
                       setPhotoPosition("50% 50%");
                     }}
@@ -1721,7 +1745,7 @@ export default function RecipeForm({
         <div className="pt-6 flex gap-4">
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || isUploading}
             className="bg-blue-600 dark:bg-blue-700 text-white px-8 py-3 rounded-md font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 flex-grow transition-colors"
           >
             {loading

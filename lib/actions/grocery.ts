@@ -3,6 +3,8 @@
 import { db } from "@/lib/db";
 import { mealPlan, recipes, type Ingredient } from "@/lib/db/schema";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export interface RangeMeal {
   date: string; // 'YYYY-MM-DD'
@@ -17,15 +19,17 @@ export interface RangeMeal {
 }
 
 /**
- * Planned meals in the inclusive date range [fromISO, toISO], ordered by date.
+ * The family's planned meals in the inclusive date range [fromISO, toISO], ordered by date.
  * Uses an inner join so deliberate "No meal" slots (null recipe_id) are excluded.
  * Returns full ingredient data so the grocery list can be built client-side.
  */
 export async function getPlannedMealsInRange(
   fromISO: string,
   toISO: string,
-  familyId: string,
 ): Promise<RangeMeal[]> {
+  const session = await getServerSession(authOptions);
+  if (!session) throw new Error("Unauthorized");
+
   return db
     .select({
       date: mealPlan.date,
@@ -42,7 +46,7 @@ export async function getPlannedMealsInRange(
     .innerJoin(recipes, eq(mealPlan.recipe_id, recipes.id))
     .where(
       and(
-        eq(mealPlan.familyId, familyId),
+        eq(mealPlan.familyId, session.user.familyId),
         gte(mealPlan.date, fromISO),
         lte(mealPlan.date, toISO)
       )

@@ -41,7 +41,7 @@ export default async function GroceryPage({ searchParams }: GroceryPageProps) {
     ? process.env.CATEGORIES.split(",").map((c) => c.trim()).filter(Boolean)
     : [];
 
-  const meals = await getPlannedMealsInRange(from, to, session.user.familyId);
+  const meals = await getPlannedMealsInRange(from, to);
 
   return (
     <div className="container mx-auto px-4 py-8">

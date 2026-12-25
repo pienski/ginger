@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
+import { isStoredPhoto } from "@/lib/photos";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -17,6 +18,12 @@ export async function POST(request: Request) {
 
     if (!title || !servings || !ingredients || !directions) {
       return new NextResponse("Missing required fields", { status: 400 });
+    }
+
+    // Uploaded photos are attached via /api/upload; a stored photo sent here
+    // would belong to another recipe.
+    if (isStoredPhoto(photo_url)) {
+      return new NextResponse("This photo belongs to another recipe. Upload it instead.", { status: 400 });
     }
 
     const [newRecipe] = await db.insert(recipes).values({

@@ -1,5 +1,5 @@
 import { db } from "../lib/db";
-import { users, families } from "../lib/db/schema";
+import { users, families, recipes } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
@@ -106,7 +106,14 @@ async function main() {
           process.exit(1);
         }
 
-        const result = await db.delete(users).where(eq(users.email, email)).returning();
+        // Recipes belong to the family and outlive their author, so detach them first
+        // (recipes.created_by_user_id references users.id).
+        const result = await db.transaction(async (tx) => {
+          const user = await tx.query.users.findFirst({ where: eq(users.email, email) });
+          if (!user) return [];
+          await tx.update(recipes).set({ createdByUserId: null }).where(eq(recipes.createdByUserId, user.id));
+          return tx.delete(users).where(eq(users.id, user.id)).returning();
+        });
         if (result.length > 0) {
           console.log(`✅ Successfully deleted user: ${email}`);
         } else {

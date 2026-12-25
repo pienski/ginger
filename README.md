@@ -21,6 +21,7 @@ A modern, minimalist recipe manager and meal planner built for families and coup
 - **Smart Tagging**: Organize recipes with a flexible tagging system and a color-coded UI.
 - **Recipe Search & Filter**: Quickly find what you need by title, tags, or sort by recently added/cooked.
 - **Image Uploads**: Direct integration with Vercel Blob for hosting your own food photos.
+- **Families & Sharing**: Each family has its own private recipes, meal plan and notes, and can choose to share individual recipes with the other families.
 - **Weekly Meal Planner**: A Monday–Sunday calendar (days × meal categories) for assigning a recipe — and how many servings you'll cook — to each day's meals. Navigate freely between weeks — past weeks double as your meal history, since assigning a meal *is* the record.
 - **Smart Meal Suggestions**: When filling a slot, get ranked recipe suggestions that prioritize meals you haven't eaten recently while boosting your frequently-cooked favorites. Never-tried recipes surface too, and the picker filters to the slot's category with a "show all" toggle.
 - **Grocery List Builder**: Pick a date range across your meal plan — even one spanning several weeks — then choose which planned meals (and how many servings of each) to shop for. The app aggregates and scales the ingredients into a copy-pasteable Markdown checklist for your notes app.
@@ -32,11 +33,12 @@ A modern, minimalist recipe manager and meal planner built for families and coup
 
 ## 🛠️ Tech Stack
 
-- **Framework**: [Next.js 15+](https://nextjs.org/) (App Router, TypeScript)
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, TypeScript)
 - **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
 - **Database**: [PostgreSQL](https://www.postgresql.org/) via [Neon](https://neon.tech/)
 - **ORM**: [Drizzle ORM](https://orm.drizzle.team/)
-- **Authentication**: [NextAuth.js](https://next-auth.js.org/) (Credentials Provider)
+- **Authentication**: [NextAuth.js](https://next-auth.js.org/) (Credentials Provider, users stored in Postgres)
+- **Photo Storage**: [Vercel Blob](https://vercel.com/docs/vercel-blob)
 - **LLM Engine**: [DeepSeek API](https://platform.deepseek.com)
 
 ---
@@ -49,12 +51,11 @@ Hosting your own instance of Ginger is straightforward, especially with Vercel a
 - A **GitHub** account.
 - A **Vercel** account (Free tier is sufficient).
 - A **Neon** account (for the Postgres database).
-- An **DeepSeek API Key** (for recipe parsing).
+- A **DeepSeek API Key** (for recipe parsing).
 
 ### 2. Preparation
 1.  **Fork this repository** to your own GitHub account.
 2.  Generate a `NEXTAUTH_SECRET` (you can use `openssl rand -base64 32`).
-3.  Prepare bcrypt hashes for your two user accounts (use an online generator or a local script).
 
 ### 3. Deploy to Vercel
 1.  Create a **New Project** in Vercel and import your forked repository.
@@ -62,24 +63,29 @@ Hosting your own instance of Ginger is straightforward, especially with Vercel a
     - Go to the **Storage** tab in your Vercel project.
     - Select **Connect Database** -> **Neon**.
     - This will automatically inject the `DATABASE_URL` into your environment variables.
-3.  **Configure Environment Variables**:
+3.  **Create a Blob Store**: in the same **Storage** tab, create a public **Blob** store and connect it to the project. This injects `BLOB_READ_WRITE_TOKEN`.
+4.  **Configure Environment Variables**:
     Add the following in the Vercel project settings:
     - `DEEPSEEK_API_KEY`: Your DeepSeek API key.
-    - `APP_NAME`: Custom name of your recipe app.
     - `CATEGORIES`: A comma-separated list of tags to be prioritized as categories (e.g., `Breakfast,Dinner,Dessert`). These will always appear first in filters and suggestions.
     - `NEXTAUTH_SECRET`: The secret you generated.
     - `NEXTAUTH_URL`: Your production URL (e.g., `https://your-app.vercel.app`).
-    - `AUTH_USER_1_EMAIL`: Email for the first user.
-    - `AUTH_USER_1_PASSWORD_HASH`: Bcrypt hash for the first user.
-    - `AUTH_USER_2_EMAIL`: Email for the second user.
-    - `AUTH_USER_2_PASSWORD_HASH`: Bcrypt hash for the second user.
 
 ### 4. Initialize the Database
 Once the project is deployed, you need to push the schema to your database:
 ```bash
-# Run this locally after setting your DATABASE_URL in .env.local
+# Run this locally after setting your DATABASE_URL in .env
+npm install
 npx drizzle-kit push
 ```
+
+### 5. Create Your Family and Users
+There is no sign-up page. Accounts are created from the command line:
+```bash
+npm run manage-users create-family "Smith Family" "Ginger"   # app name is optional; prints the family ID
+npm run manage-users create-user jane@example.com Jane "a-strong-password" <familyId>
+```
+Run `npm run manage-users` to list all commands, including password changes. Everyone in a family sees and edits the same recipes, meal plan and notes. The app name can be changed later in Settings.
 
 ---
 
