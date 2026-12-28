@@ -49,6 +49,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── actions/                # Server actions (data reads)
 │   ├── db/                     # Drizzle schema and client
 │   ├── llm/                    # DeepSeek integration
+│   ├── search/                 # Recipe search engine and index (`npm test`)
 │   ├── auth.ts                 # NextAuth configuration
 │   ├── accounts.ts             # Registration and passwords
 │   ├── admin.ts                # Admin operations

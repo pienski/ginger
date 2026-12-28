@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { RecipeWithLastCooked, SortOption, getRecipes } from "@/lib/actions/recipes";
+import { getRecipes } from "@/lib/actions/recipes";
+import { queryRecipes, warmSearchIndex } from "@/lib/search/client";
+import type { RecipePage, SearchInfo, SearchSort, SortOption } from "@/lib/search/types";
 import RecipeCard from "./RecipeCard";
 import { getTagStyles, cn } from "@/lib/utils";
 import {
@@ -15,21 +17,23 @@ import {
 import { Loader2, Search, X, Users } from "lucide-react";
 
 interface RecipeListProps {
-  initialRecipes: RecipeWithLastCooked[];
+  initialPage: RecipePage;
   categories?: string[];
   serverTags?: string[];
   initialFilters?: {
     search?: string;
     tags?: string[];
-    sortBy?: SortOption;
+    sortBy?: SearchSort;
     onlyOurs?: boolean;
   };
 }
 
 const ITEMS_PER_PAGE = 15;
+const SEARCH_DEBOUNCE_MS = 150; // searching is local, so this only spares re-rendering
+const BUSY_DELAY_MS = 150; // quicker updates show no loading state, to avoid flicker
 
 export default function RecipeList({
-  initialRecipes,
+  initialPage,
   categories = [],
   serverTags = [],
   initialFilters,
@@ -39,22 +43,32 @@ export default function RecipeList({
   const initSortBy = initialFilters?.sortBy ?? "recently_added";
   const initOnlyOurs = initialFilters?.onlyOurs ?? false;
 
-  const [recipes, setRecipes] = useState<RecipeWithLastCooked[]>(initialRecipes);
+  const [recipes, setRecipes] = useState(initialPage.recipes);
+  const [searchInfo, setSearchInfo] = useState<SearchInfo | null>(initialPage.searchInfo);
   const [search, setSearch] = useState(initSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initSearch);
   const [selectedTags, setSelectedTags] = useState<string[]>(initTags);
-  const [sortBy, setSortBy] = useState<SortOption>(initSortBy);
+  // Searching has its own order (best match first), so browsing keeps the one picked there.
+  const [browseSort, setBrowseSort] = useState<SortOption>(
+    initSearch || initSortBy === "relevance" ? "recently_added" : initSortBy,
+  );
+  const [searchSort, setSearchSort] = useState<SearchSort>(initSearch ? initSortBy : "relevance");
+  const isSearching = debouncedSearch !== "";
+  const sortBy = isSearching ? searchSort : browseSort;
   const [onlyOurs, setOnlyOurs] = useState(initOnlyOurs);
   const [loading, setLoading] = useState(false);
-  const [isInitialLoading, setIsInitialLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(initialRecipes.length === ITEMS_PER_PAGE);
-  const [offset, setOffset] = useState(initialRecipes.length);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [hasMore, setHasMore] = useState(initialPage.hasMore);
+  const [offset, setOffset] = useState(initialPage.recipes.length);
   const [isRestoring, setIsRestoring] = useState(false);
 
   const isFirstRender = useRef(true);
   const isRestoringRef = useRef(false);
   const scrollYRef = useRef(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const latestRequest = useRef(0); // answers to older requests are ignored
 
   // Store last applied filters to prevent unwanted refetches during session restoration
   const prevFiltersRef = useRef({
@@ -74,7 +88,7 @@ export default function RecipeList({
 
   // Keep refs in sync with latest state
   const recipesRef = useRef(recipes);
-  const searchRef = useRef(search);
+  const searchInfoRef = useRef(searchInfo);
   const debouncedSearchRef = useRef(debouncedSearch);
   const selectedTagsRef = useRef(selectedTags);
   const sortByRef = useRef(sortBy);
@@ -84,7 +98,7 @@ export default function RecipeList({
 
   useEffect(() => {
     recipesRef.current = recipes;
-    searchRef.current = search;
+    searchInfoRef.current = searchInfo;
     debouncedSearchRef.current = debouncedSearch;
     selectedTagsRef.current = selectedTags;
     sortByRef.current = sortBy;
@@ -127,7 +141,8 @@ export default function RecipeList({
 
     saveRecipeListState({
       recipes: recipesRef.current,
-      search: searchRef.current,
+      searchInfo: searchInfoRef.current,
+      search: debouncedSearchRef.current,
       selectedTags: selectedTagsRef.current,
       sortBy: sortByRef.current,
       onlyOurs: onlyOursRef.current,
@@ -137,6 +152,11 @@ export default function RecipeList({
       targetRecipeId,
       targetRecipeTop,
     });
+  }, []);
+
+  const applySort = useCallback((search: string, sort: SearchSort) => {
+    if (search) setSearchSort(sort);
+    else if (sort !== "relevance") setBrowseSort(sort);
   }, []);
 
   // Restore state from sessionStorage on initial client mount if returning to the same list view
@@ -176,10 +196,11 @@ export default function RecipeList({
           };
 
           setRecipes(cached.recipes);
+          setSearchInfo(cached.searchInfo ?? null);
           setSearch(cached.search);
           setDebouncedSearch(cached.search);
           setSelectedTags(cached.selectedTags);
-          setSortBy(cached.sortBy);
+          applySort(cached.search, cached.sortBy);
           setOnlyOurs(cached.onlyOurs);
           setOffset(cached.offset);
           setHasMore(cached.hasMore);
@@ -216,12 +237,12 @@ export default function RecipeList({
           setSearch(urlFilters.search);
           setDebouncedSearch(urlFilters.search);
           setSelectedTags(urlFilters.selectedTags);
-          setSortBy(urlFilters.sortBy);
+          applySort(urlFilters.search, urlFilters.sortBy);
           setOnlyOurs(urlFilters.onlyOurs);
         }
       }
     });
-  }, [initSearch, initTags, initSortBy, initOnlyOurs]);
+  }, [initSearch, initTags, initSortBy, initOnlyOurs, applySort]);
 
   // Execute scroll restoration once restored recipes are committed to the DOM
   useEffect(() => {
@@ -270,6 +291,13 @@ export default function RecipeList({
     requestAnimationFrame(performScroll);
   }, [recipes]);
 
+  const showFirstPage = useCallback((page: RecipePage) => {
+    setRecipes(page.recipes);
+    setSearchInfo(page.searchInfo);
+    setOffset(page.recipes.length);
+    setHasMore(page.hasMore);
+  }, []);
+
   // Listen for reset events from header logo or nav
   useEffect(() => {
     const handleReset = async () => {
@@ -281,48 +309,66 @@ export default function RecipeList({
       setSearch("");
       setDebouncedSearch("");
       setSelectedTags([]);
-      setSortBy("recently_added");
+      setBrowseSort("recently_added");
+      setSearchSort("relevance");
       setOnlyOurs(false);
       window.history.replaceState(null, "", "/recipes");
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      setIsInitialLoading(true);
+      // This loads the list itself, so the filter effect should see nothing to do.
+      prevFiltersRef.current = {
+        search: "",
+        tags: [],
+        sortBy: "recently_added",
+        onlyOurs: false,
+      };
+      const request = ++latestRequest.current;
+      setIsUpdating(true);
+      setLoadFailed(false);
       try {
-        const defaultRecipes = await getRecipes({
-          limit: ITEMS_PER_PAGE,
-          offset: 0,
-          search: "",
-          tags: [],
-          sortBy: "recently_added",
-          includeOtherFamilies: true,
-        });
-        prevFiltersRef.current = {
-          search: "",
-          tags: [],
-          sortBy: "recently_added",
-          onlyOurs: false,
-        };
-        setRecipes(defaultRecipes);
-        setOffset(defaultRecipes.length);
-        setHasMore(defaultRecipes.length === ITEMS_PER_PAGE);
+        const page = await getRecipes({ limit: ITEMS_PER_PAGE });
+        if (request === latestRequest.current) showFirstPage(page);
       } catch (err) {
         console.error("Failed to reset recipe list:", err);
+        if (request === latestRequest.current) setLoadFailed(true);
       } finally {
-        setIsInitialLoading(false);
+        if (request === latestRequest.current) setIsUpdating(false);
       }
     };
 
     window.addEventListener(RESET_RECIPES_EVENT, handleReset);
     return () => window.removeEventListener(RESET_RECIPES_EVENT, handleReset);
-  }, []);
+  }, [showFirstPage]);
 
   // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 400);
+      setDebouncedSearch(search.trim());
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [search]);
+
+  const changeSearch = useCallback((value: string) => {
+    setSearch(value);
+    if (!value.trim()) {
+      setDebouncedSearch("");
+      setSearchSort("relevance");
+    }
+  }, []);
+
+  // "/" jumps to the search box, as on many sites.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Sync URL query string when active filters change
   useEffect(() => {
@@ -337,9 +383,10 @@ export default function RecipeList({
     if (typeof window !== "undefined" && window.location.pathname + window.location.search !== targetUrl) {
       window.history.replaceState(null, "", targetUrl);
     }
-  }, [debouncedSearch, selectedTags, sortBy, onlyOurs]);
+  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, isRestoring]);
 
-  // Handle user-initiated filter/sort changes
+  // Handle user-initiated filter/sort changes. Runs again when a restore ends, to pick up
+  // changes made during it.
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -368,44 +415,56 @@ export default function RecipeList({
       onlyOurs,
     };
 
-    const refreshRecipes = async () => {
-      setIsInitialLoading(true);
-      const newRecipes = await getRecipes({
-        limit: ITEMS_PER_PAGE,
-        offset: 0,
-        search: debouncedSearch,
-        tags: selectedTags,
-        sortBy,
-        includeOtherFamilies: !onlyOurs,
-      });
-      setRecipes(newRecipes);
-      setOffset(newRecipes.length);
-      setHasMore(newRecipes.length === ITEMS_PER_PAGE);
-      setIsInitialLoading(false);
-      scrollYRef.current = 0;
+    const request = ++latestRequest.current;
+    const busyTimer = setTimeout(() => {
+      if (request === latestRequest.current) setIsUpdating(true);
+    }, BUSY_DELAY_MS);
 
-      // Save to session cache with scrollY: 0 since filters changed
-      saveRecipeListState({
-        recipes: newRecipes,
-        search: debouncedSearch,
-        selectedTags,
-        sortBy,
-        onlyOurs,
-        offset: newRecipes.length,
-        hasMore: newRecipes.length === ITEMS_PER_PAGE,
-        scrollY: 0,
-      });
+    const refreshRecipes = async () => {
+      try {
+        const page = await queryRecipes({
+          limit: ITEMS_PER_PAGE,
+          search: debouncedSearch,
+          tags: selectedTags,
+          sortBy,
+          includeOtherFamilies: !onlyOurs,
+        });
+        if (request !== latestRequest.current) return;
+        showFirstPage(page);
+        setLoadFailed(false);
+        scrollYRef.current = 0;
+
+        // Save to session cache with scrollY: 0 since filters changed
+        saveRecipeListState({
+          recipes: page.recipes,
+          searchInfo: page.searchInfo,
+          search: debouncedSearch,
+          selectedTags,
+          sortBy,
+          onlyOurs,
+          offset: page.recipes.length,
+          hasMore: page.hasMore,
+          scrollY: 0,
+        });
+      } catch (err) {
+        console.error("Failed to load recipes:", err);
+        if (request === latestRequest.current) setLoadFailed(true);
+      } finally {
+        clearTimeout(busyTimer);
+        if (request === latestRequest.current) setIsUpdating(false);
+      }
     };
 
     refreshRecipes();
-  }, [debouncedSearch, selectedTags, sortBy, onlyOurs]);
+  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, isRestoring, showFirstPage]);
 
   const loadMore = useCallback(async () => {
     if (loading || !hasMore || isRestoringRef.current) return;
 
+    const request = latestRequest.current;
     setLoading(true);
     try {
-      const nextRecipes = await getRecipes({
+      const page = await queryRecipes({
         limit: ITEMS_PER_PAGE,
         offset: offsetRef.current,
         search: debouncedSearchRef.current,
@@ -413,14 +472,16 @@ export default function RecipeList({
         sortBy: sortByRef.current,
         includeOtherFamilies: !onlyOursRef.current,
       });
+      // The filters changed meanwhile: this page belongs to another list.
+      if (request !== latestRequest.current) return;
 
       setRecipes((prev) => {
         const existingIds = new Set(prev.map((r) => r.id));
-        const uniqueNext = nextRecipes.filter((r) => !existingIds.has(r.id));
+        const uniqueNext = page.recipes.filter((r) => !existingIds.has(r.id));
         return [...prev, ...uniqueNext];
       });
-      setOffset((prev) => prev + nextRecipes.length);
-      setHasMore(nextRecipes.length === ITEMS_PER_PAGE);
+      setOffset((prev) => prev + page.recipes.length);
+      setHasMore(page.hasMore);
     } catch (err) {
       console.error("Failed to load more recipes:", err);
     } finally {
@@ -428,10 +489,11 @@ export default function RecipeList({
     }
   }, [loading, hasMore]);
 
-  // Sentinel Intersection Observer for Infinite Scroll
+  // Sentinel Intersection Observer for Infinite Scroll. Set up anew after every page (offset):
+  // it only reports changes, so a sentinel that stays in view would not trigger again.
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !hasMore || loading || isInitialLoading || isRestoring) return;
+    if (!sentinel || !hasMore || loading || isUpdating || isRestoring) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -444,7 +506,7 @@ export default function RecipeList({
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, loading, isInitialLoading, isRestoring, loadMore]);
+  }, [hasMore, offset, loading, isUpdating, isRestoring, loadMore]);
 
   const allTags = useMemo(() => {
     const otherTags = serverTags.filter((t) => !categories.includes(t));
@@ -459,29 +521,57 @@ export default function RecipeList({
 
   const clearFilters = () => {
     scrollYRef.current = 0;
-    setSearch("");
-    setDebouncedSearch("");
+    changeSearch("");
     setSelectedTags([]);
     setOnlyOurs(false);
     clearRecipeListState();
     window.history.replaceState(null, "", "/recipes");
   };
 
+  // Keeps the search, unlike clearFilters.
+  const searchEverything = () => {
+    setSelectedTags([]);
+    setOnlyOurs(false);
+  };
+
   return (
     <div>
       <div className="flex flex-col md:flex-row gap-4 mb-4">
         <div className="flex-grow relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          {isUpdating ? (
+            <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-500 animate-spin" />
+          ) : (
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          )}
           <input
+            ref={searchInputRef}
             type="text"
-            placeholder="Search recipes..."
+            role="searchbox"
+            aria-label="Search recipes"
+            autoComplete="off"
+            autoCapitalize="none"
+            enterKeyHint="search"
+            placeholder="Search by name, ingredient or keyword…"
             className="w-full pl-10 pr-10 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onFocus={warmSearchIndex}
+            onChange={(e) => changeSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                if (search) changeSearch("");
+                else e.currentTarget.blur();
+              } else if (e.key === "Enter") {
+                e.currentTarget.blur(); // results are already there; hides the phone keyboard
+              }
+            }}
           />
           {search && (
             <button 
-              onClick={() => setSearch("")}
+              onClick={() => {
+                changeSearch("");
+                searchInputRef.current?.focus();
+              }}
+              aria-label="Clear search"
               className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-full text-gray-400"
             >
               <X className="w-3.5 h-3.5" />
@@ -511,8 +601,10 @@ export default function RecipeList({
           <select
             className="px-4 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm cursor-pointer min-w-[160px] flex-1 sm:flex-initial"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            onChange={(e) => applySort(debouncedSearch, e.target.value as SearchSort)}
+            aria-label="Sort recipes"
           >
+            {isSearching && <option value="relevance">Best Match</option>}
             <option value="recently_added">Recently Added</option>
             <option value="recently_cooked">Recently Cooked</option>
             <option value="alphabetical">Alphabetical</option>
@@ -551,13 +643,18 @@ export default function RecipeList({
         </div>
       )}
 
-      {isInitialLoading ? (
-        <div className="flex flex-col items-center justify-center py-24 text-gray-400">
-          <Loader2 className="w-8 h-8 animate-spin mb-4 text-blue-500" />
-          <p className="text-sm font-medium">Updating list...</p>
-        </div>
+      {loadFailed ? (
+        <p role="alert" className="text-center py-24 text-gray-500 dark:text-gray-400">
+          The recipes could not be loaded. Check your connection and try again.
+        </p>
       ) : (
-        <>
+        <div className={cn("transition-opacity", isUpdating && "opacity-50")} aria-busy={isUpdating}>
+          <SearchSummary
+            info={searchInfo}
+            search={debouncedSearch}
+            onSearchEverything={searchEverything}
+          />
+
           <div 
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             onClickCapture={handleCardInteraction}
@@ -566,8 +663,13 @@ export default function RecipeList({
             {recipes.length === 0 ? (
               <div className="col-span-full text-center py-24 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800">
                 <p className="text-gray-500 dark:text-gray-400 text-lg">
-                  No recipes found matching your criteria.
+                  {isSearching ? `Nothing found for “${debouncedSearch}”.` : "No recipes found matching your criteria."}
                 </p>
+                {isSearching && !searchInfo?.totalUnfiltered && (
+                  <p className="mt-2 text-sm text-gray-400 dark:text-gray-500">
+                    Check the spelling, or try fewer or more general words.
+                  </p>
+                )}
                 <button 
                   onClick={clearFilters}
                   className="mt-4 text-blue-600 dark:text-blue-400 font-semibold hover:underline"
@@ -600,13 +702,51 @@ export default function RecipeList({
             </div>
           )}
           
-          {!hasMore && recipes.length > 0 && (
+          {!hasMore && recipes.length > 0 && !isSearching && (
             <div className="flex justify-center mt-12 mb-8">
               <p className="text-sm font-medium text-gray-400 dark:text-gray-500 italic">
                 You&apos;ve reached the end of the cookbook ✨
               </p>
             </div>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface SearchSummaryProps {
+  info: SearchInfo | null;
+  search: string;
+  onSearchEverything: () => void;
+}
+
+/** How many recipes were found, and whether the search had to be relaxed. */
+function SearchSummary({ info, search, onSearchEverything }: SearchSummaryProps) {
+  const active = info !== null && search !== "";
+  const hidden = active ? info.totalUnfiltered - info.total : 0;
+  const count = (n: number) => `${n} ${n === 1 ? "recipe" : "recipes"}`;
+
+  let text = "";
+  if (active && info.total > 0) {
+    if (info.mode === "similar") text = `No exact match for “${search}”. Showing ${count(info.total)} with similar words.`;
+    else if (info.mode === "partial") text = `No recipe has all of “${search}”. Showing ${count(info.total)} with some of the words.`;
+    else text = count(info.total);
+  }
+
+  // Always rendered, so that screen readers announce changes.
+  return (
+    <div role="status" className={cn("text-sm text-gray-500 dark:text-gray-400", active && "mb-4")}>
+      {text}
+      {hidden > 0 && (
+        <>
+          {text && " · "}
+          <button
+            onClick={onSearchEverything}
+            className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            {count(hidden)} hidden by your filters. Show all
+          </button>
         </>
       )}
     </div>

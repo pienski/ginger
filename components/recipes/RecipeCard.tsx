@@ -4,10 +4,11 @@ import Link from "next/link";
 import { getTagStyles, cn } from "@/lib/utils";
 import { formatTimeAgo, formatFullDate } from "@/lib/dates";
 
-import { RecipeWithLastCooked } from "@/lib/actions/recipes";
+import type { RecipeCardData } from "@/lib/search/types";
+import { Highlight, MatchDetails } from "./SearchHighlights";
 
 interface RecipeCardProps {
-  recipe: RecipeWithLastCooked;
+  recipe: RecipeCardData;
 }
 
 export default function RecipeCard({ recipe }: RecipeCardProps) {
@@ -15,6 +16,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     <Link
       href={`/recipes/${recipe.id}`}
       id={`recipe-card-${recipe.id}`}
+      // Recipe pages are rendered per request, so prefetching loads the server for no gain.
+      prefetch={false}
       className="group border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden hover:shadow-lg transition-all bg-white dark:bg-zinc-900 flex flex-col h-full shadow-sm"
     >
       <div className="relative aspect-[4/3] w-full bg-gray-50 dark:bg-zinc-800/50 overflow-hidden">
@@ -22,6 +25,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           <img
             src={recipe.photo_url}
             alt={recipe.title}
+            loading="lazy"
+            decoding="async"
             style={{ objectPosition: recipe.photo_position || "50% 50%" }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
@@ -32,7 +37,9 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         )}
       </div>
       <div className="p-5 flex flex-col flex-grow">
-        <h2 className="text-xl font-bold mb-3 line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">{recipe.title}</h2>
+        <h2 className="text-xl font-bold mb-3 line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
+          {recipe.match ? <Highlight segments={recipe.match.title} /> : recipe.title}
+        </h2>
         
         {recipe.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-5">
@@ -55,6 +62,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             })}
           </div>
         )}
+
+        {recipe.match && <MatchDetails match={recipe.match} className="mb-5" />}
 
         <div className="mt-auto pt-4 border-t border-gray-100 dark:border-zinc-800/50 text-xs font-medium text-gray-400 dark:text-gray-500 flex flex-wrap justify-between items-center gap-2">
           <div className="flex flex-wrap items-center gap-2">

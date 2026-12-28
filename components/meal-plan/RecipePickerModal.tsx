@@ -5,7 +5,9 @@ import { ArrowLeft, Ban, Check, Loader2, Search, X, Utensils } from "lucide-reac
 import { cn, getTagStyles } from "@/lib/utils";
 import { formatDayMonth, getTodayISO, type WeekDay } from "@/lib/dates";
 import { getSuggestions } from "@/lib/actions/meal-plan";
-import { getRecipes } from "@/lib/actions/recipes";
+import { queryRecipes, warmSearchIndex } from "@/lib/search/client";
+import type { SearchMatch } from "@/lib/search/types";
+import { MatchDetails } from "@/components/recipes/SearchHighlights";
 
 export interface PickerItem {
   id: string;
@@ -14,6 +16,7 @@ export interface PickerItem {
   photo_position: string | null;
   tags: string[];
   last_eaten: string | null; // 'YYYY-MM-DD'
+  match?: SearchMatch; // only on search results
 }
 
 // Sentinel "recipe" for a deliberate skip; persisted as recipe_id = null.
@@ -74,19 +77,19 @@ export default function RecipePickerModal({
 
   // Debounce the search box.
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search), 400);
+    const t = setTimeout(() => setDebounced(search.trim()), 150);
     return () => clearTimeout(t);
   }, [search]);
 
-  // Fetch: ranked suggestions when empty, title search via getRecipes otherwise.
+  // Fetch: ranked suggestions when empty, recipe search otherwise.
   useEffect(() => {
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
+    // Searches usually finish at once; a spinner would only flicker.
+    const spinner = setTimeout(() => setLoading(true), 150);
     (async () => {
       let result: PickerItem[];
-      if (debounced.trim()) {
-        const recipes = await getRecipes({
+      if (debounced) {
+        const { recipes } = await queryRecipes({
           search: debounced,
           tags: showAll ? [] : [category],
           limit: 20,
@@ -99,6 +102,7 @@ export default function RecipePickerModal({
           photo_position: r.photo_position,
           tags: r.tags,
           last_eaten: r.last_cooked_at,
+          match: r.match,
         }));
       } else {
         const suggestions = await getSuggestions({
@@ -116,12 +120,20 @@ export default function RecipePickerModal({
         }));
       }
       if (!cancelled) {
+        clearTimeout(spinner);
         setItems(result);
         setLoading(false);
       }
-    })();
+    })().catch((err) => {
+      console.error("Failed to load recipes:", err);
+      if (cancelled) return;
+      clearTimeout(spinner);
+      setItems([]);
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
+      clearTimeout(spinner);
     };
   }, [debounced, showAll, category]);
 
@@ -320,15 +332,21 @@ export default function RecipePickerModal({
                 <input
                   type="text"
                   autoFocus
-                  placeholder="Search recipes..."
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  aria-label="Search recipes"
+                  placeholder="Name, ingredient or keyword…"
                   className="w-full pl-10 pr-3 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    warmSearchIndex();
+                    setSearch(e.target.value);
+                  }}
                 />
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {debounced.trim()
+                  {debounced
                     ? "Search results"
                     : showAll
                       ? "Suggestions · all recipes"
@@ -372,12 +390,12 @@ export default function RecipePickerModal({
               ) : items.length === 0 ? (
                 <div className="text-center py-12 px-4">
                   <p className="text-gray-500 dark:text-gray-400">No recipes found.</p>
-                  {!showAll && !debounced.trim() && (
+                  {!showAll && (
                     <button
                       onClick={() => setShowAll(true)}
                       className="mt-3 text-blue-600 dark:text-blue-400 font-semibold hover:underline"
                     >
-                      Show all recipes
+                      {debounced ? "Search all recipes" : "Show all recipes"}
                     </button>
                   )}
                 </div>
@@ -430,6 +448,7 @@ export default function RecipePickerModal({
                                 : "Never made"}
                             </span>
                           </div>
+                          {item.match && <MatchDetails match={item.match} className="mt-1 text-[11px]" />}
                         </div>
                       </button>
                     </li>

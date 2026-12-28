@@ -34,6 +34,7 @@ import {
 import RecipeCreatedCelebration from "./RecipeCreatedCelebration";
 import spriteSheet from "@/app/assets/sprite_sheet.webp";
 import { updateRecipeInSession, clearRecipeListState } from "@/lib/recipe-session";
+import { invalidateSearchIndex } from "@/lib/search/client";
 
 type FormIngredient = Ingredient & { id: string };
 type FormGroup = { id: string; name: string; ingredients: FormIngredient[] };
@@ -1222,6 +1223,7 @@ export default function RecipeForm({
         throw new Error(message || "Failed to save recipe");
       }
 
+      invalidateSearchIndex();
       let data = await res.json();
       if (!isEditing) createdRecipeIdRef.current = data.id;
 

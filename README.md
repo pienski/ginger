@@ -19,7 +19,7 @@ A modern, minimalist recipe manager and meal planner built for families and coup
 - **Markdown Support & Export**: Use rich formatting in recipe notes and directions, and copy any recipe as clean Markdown with one click.
 - **Responsive Design**: Optimized for desktop planning and one-handed mobile browsing in the kitchen.
 - **Smart Tagging**: Organize recipes with a flexible tagging system and a color-coded UI.
-- **Recipe Search & Filter**: Quickly find what you need by title, tags, or sort by recently added/cooked.
+- **Smart Recipe Search**: Instant results as you type, across titles, tags, ingredients, directions and notes. Works without Polish diacritics, copes with word endings and typos, matches common ingredients between Polish and English, and shows why each recipe was found. Combine with tag filters and sorting.
 - **Image Uploads**: Direct integration with Vercel Blob for hosting your own food photos.
 - **Families & Sharing**: Each family has its own private recipes, meal plan and notes, and can choose to share individual recipes with the other families.
 - **Weekly Meal Planner**: A Monday–Sunday calendar (days × meal categories) for assigning a recipe — and how many servings you'll cook — to each day's meals. Navigate freely between weeks — past weeks double as your meal history, since assigning a meal *is* the record.

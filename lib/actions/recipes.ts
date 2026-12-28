@@ -1,47 +1,39 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { recipes, mealPlan, families, Recipe } from "@/lib/db/schema";
-import { desc, asc, eq, sql, and, ilike, or } from "drizzle-orm";
-
-// last_cooked_at is the max meal_plan.date ('YYYY-MM-DD' string), not a Date.
-export type RecipeWithLastCooked = Recipe & { last_cooked_at: string | null; family: { name: string } | null; };
-
-export type SortOption = "recently_added" | "recently_cooked" | "alphabetical";
-
-export interface GetRecipesParams {
-  limit?: number;
-  offset?: number;
-  search?: string;
-  tags?: string[];
-  sortBy?: SortOption;
-  includeOtherFamilies?: boolean;
-}
-
+import { recipes, mealPlan, families } from "@/lib/db/schema";
+import { desc, asc, eq, sql, and, or } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { loadSearchDocs } from "@/lib/search/docs";
+import { buildSearchIndex, searchRecipes } from "@/lib/search/engine";
+import type { RecipePage, RecipeQuery } from "@/lib/search/types";
 
-export async function getRecipes({
-  limit = 15,
-  offset = 0,
-  search = "",
-  tags = [],
-  sortBy = "recently_added",
-  includeOtherFamilies = true,
-}: GetRecipesParams = {}) {
+const MAX_PAGE_SIZE = 50;
+
+/**
+ * A page of recipe cards. In the browser, use queryRecipes() (lib/search/client.ts)
+ * instead: it searches without calling the server.
+ */
+export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> {
   const session = await getServerSession(authOptions);
   if (!session) throw new Error("Unauthorized");
-  
+
   const familyId = session.user.familyId;
+  const { search = "", tags = [], sortBy = "recently_added", includeOtherFamilies = true } = params;
+  const limit = Math.min(params.limit ?? 15, MAX_PAGE_SIZE);
+  const offset = params.offset ?? 0;
+
+  if (search.trim()) {
+    const index = buildSearchIndex(await loadSearchDocs(familyId));
+    return searchRecipes(index, { ...params, limit, offset });
+  }
+
   const whereConditions = [
     includeOtherFamilies
       ? or(eq(recipes.familyId, familyId), eq(recipes.isShared, true))!
       : eq(recipes.familyId, familyId)
   ];
-
-  if (search) {
-    whereConditions.push(ilike(recipes.title, `%${search}%`));
-  }
 
   if (tags.length > 0) {
     // Check if the recipe's tags array contains all requested tags
@@ -51,20 +43,11 @@ export async function getRecipes({
   const query = db
     .select({
       id: recipes.id,
-      familyId: recipes.familyId,
-      createdByUserId: recipes.createdByUserId,
-      isShared: recipes.isShared,
       title: recipes.title,
-      description: recipes.description,
       photo_url: recipes.photo_url,
       photo_position: recipes.photo_position,
       tags: recipes.tags,
       servings: recipes.servings,
-      ingredients: recipes.ingredients,
-      use_ingredient_groups: recipes.use_ingredient_groups,
-      directions: recipes.directions,
-      notes: recipes.notes,
-      source_url: recipes.source_url,
       created_at: recipes.created_at,
       updated_at: recipes.updated_at,
       last_cooked_at: sql<string | null>`max(${mealPlan.date})`,
@@ -81,21 +64,23 @@ export async function getRecipes({
       )
     )
     .leftJoin(families, eq(recipes.familyId, families.id))
-    .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+    .where(and(...whereConditions))
     .groupBy(recipes.id, families.id);
 
-  if (sortBy === "recently_added") {
-    query.orderBy(desc(recipes.created_at));
-  } else if (sortBy === "recently_cooked") {
+  // Ties need a fixed order too, or recipes could repeat or go missing between pages.
+  const newestFirst = [desc(recipes.created_at), asc(recipes.id)];
+  if (sortBy === "recently_cooked") {
     // Sort by most recently eaten (max meal_plan.date) descending, with nulls last
-    query.orderBy(sql`max(${mealPlan.date}) DESC NULLS LAST`);
+    query.orderBy(sql`max(${mealPlan.date}) DESC NULLS LAST`, ...newestFirst);
   } else if (sortBy === "alphabetical") {
-    query.orderBy(asc(recipes.title));
+    query.orderBy(asc(recipes.title), ...newestFirst);
+  } else {
+    query.orderBy(...newestFirst);
   }
 
-  const results = await query.limit(limit).offset(offset);
-
-  return results as RecipeWithLastCooked[];
+  // One extra row tells whether there is another page.
+  const rows = await query.limit(limit + 1).offset(offset);
+  return { recipes: rows.slice(0, limit), hasMore: rows.length > limit, searchInfo: null };
 }
 
 export async function getAllTags() {

@@ -1,13 +1,15 @@
-import type { RecipeWithLastCooked, SortOption } from "@/lib/actions/recipes";
+import { parseSort } from "@/lib/search/sort";
+import type { RecipeCardData, SearchInfo, SearchSort } from "@/lib/search/types";
 
 export const RECIPES_STORAGE_KEY = "recipe_list_session_state";
 export const RESET_RECIPES_EVENT = "reset-recipe-list";
 
 export interface RecipeListSessionState {
-  recipes: RecipeWithLastCooked[];
+  recipes: RecipeCardData[];
+  searchInfo?: SearchInfo | null;
   search: string;
   selectedTags: string[];
-  sortBy: SortOption;
+  sortBy: SearchSort;
   onlyOurs: boolean;
   offset: number;
   hasMore: boolean;
@@ -67,12 +69,15 @@ export function removeRecipeFromSession(recipeId: string): void {
   }
 }
 
-export function updateRecipeInSession(recipe: Partial<RecipeWithLastCooked> & { id: string }): void {
+export function updateRecipeInSession(recipe: Partial<RecipeCardData> & { id: string }): void {
   if (typeof window === "undefined") return;
   try {
     const state = loadRecipeListState();
     if (!state) return;
-    state.recipes = state.recipes.map((r) => (r.id === recipe.id ? { ...r, ...recipe } : r));
+    state.recipes = state.recipes.map((r) =>
+      // Search highlights quote the old text, so they go.
+      r.id === recipe.id ? { ...r, ...recipe, match: undefined } : r,
+    );
     sessionStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.error("Failed to update recipe in session:", err);
@@ -82,7 +87,7 @@ export function updateRecipeInSession(recipe: Partial<RecipeWithLastCooked> & { 
 export function buildRecipeQueryString(params: {
   search?: string;
   tags?: string[];
-  sortBy?: SortOption;
+  sortBy?: SearchSort;
   onlyOurs?: boolean;
 }): string {
   const query = new URLSearchParams();
@@ -92,7 +97,7 @@ export function buildRecipeQueryString(params: {
   if (params.tags && params.tags.length > 0) {
     query.set("tags", params.tags.join(","));
   }
-  if (params.sortBy && params.sortBy !== "recently_added") {
+  if (params.sortBy && params.sortBy !== parseSort(null, params.search)) {
     query.set("sortBy", params.sortBy);
   }
   if (params.onlyOurs) {
@@ -105,7 +110,7 @@ export function buildRecipeQueryString(params: {
 export function parseRecipeSearchParams(searchStr: string): {
   search: string;
   selectedTags: string[];
-  sortBy: SortOption;
+  sortBy: SearchSort;
   onlyOurs: boolean;
   hasFilter: boolean;
 } {
@@ -115,12 +120,8 @@ export function parseRecipeSearchParams(searchStr: string): {
   const selectedTags = rawTags
     ? rawTags.split(",").map((t) => t.trim()).filter(Boolean)
     : [];
-  const rawSort = params.get("sortBy");
-  const sortBy: SortOption =
-    rawSort === "recently_cooked" || rawSort === "alphabetical"
-      ? rawSort
-      : "recently_added";
+  const sortBy = parseSort(params.get("sortBy"), search);
   const onlyOurs = params.get("onlyOurs") === "true";
-  const hasFilter = Boolean(search || selectedTags.length > 0 || sortBy !== "recently_added" || onlyOurs);
+  const hasFilter = Boolean(search || selectedTags.length > 0 || params.get("sortBy") || onlyOurs);
   return { search, selectedTags, sortBy, onlyOurs, hasFilter };
 }

@@ -3,7 +3,8 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import RecipeList from "@/components/recipes/RecipeList";
 import AddRecipeDropdown from "@/components/recipes/AddRecipeDropdown";
-import { getRecipes, getAllTags, SortOption } from "@/lib/actions/recipes";
+import { getRecipes, getAllTags } from "@/lib/actions/recipes";
+import { parseSort } from "@/lib/search/sort";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
   if (!session) redirect("/login");
 
   const resolved = searchParams ? await searchParams : {};
-  const search = resolved.search || "";
+  const search = (resolved.search || "").trim();
   const rawTags = resolved.tags;
   const tags = rawTags
     ? rawTags
@@ -34,17 +35,14 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
         .map((t) => t.trim())
         .filter(Boolean)
     : [];
-  const sortBy: SortOption =
-    resolved.sortBy === "recently_cooked" || resolved.sortBy === "alphabetical"
-      ? resolved.sortBy
-      : "recently_added";
+  const sortBy = parseSort(resolved.sortBy, search);
   const onlyOurs = resolved.onlyOurs === "true";
 
   const categories = process.env.CATEGORIES 
     ? process.env.CATEGORIES.split(',').map(c => c.trim()).filter(Boolean) 
     : [];
 
-  const [initialRecipes, allTags] = await Promise.all([
+  const [initialPage, allTags] = await Promise.all([
     getRecipes({
       limit: 15,
       search,
@@ -63,7 +61,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
       </div>
 
       <RecipeList 
-        initialRecipes={initialRecipes} 
+        initialPage={initialPage} 
         categories={categories} 
         serverTags={allTags}
         initialFilters={{
