@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 
 export function SettingsForm({ 
   email, 
@@ -18,6 +18,7 @@ export function SettingsForm({
   const [name, setName] = useState(initialName);
   const [appName, setAppName] = useState(initialAppName);
   const [familyName, setFamilyName] = useState(initialFamilyName);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -41,6 +42,7 @@ export function SettingsForm({
       const payload: Record<string, string> = { name, appName, familyName };
       if (newPassword) {
         payload.password = newPassword;
+        payload.currentPassword = currentPassword;
       }
 
       const res = await fetch("/api/settings", {
@@ -56,7 +58,16 @@ export function SettingsForm({
         throw new Error(data.error || "Failed to update settings");
       }
 
-      await update({ name, appName, familyName });
+      if (newPassword) {
+        // Changing the password ended every session, including this one.
+        const login = await signIn("credentials", { email, password: newPassword, redirect: false });
+        if (login?.error) {
+          window.location.assign("/login");
+          return;
+        }
+      }
+      await update(); // reloads the names shown in the header
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setMessage({ text: "Settings saved successfully", type: "success" });
@@ -102,10 +113,24 @@ export function SettingsForm({
           <div className="flex flex-col gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Current Password
+              </label>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-100"
+                required={newPassword.length > 0}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 New Password
               </label>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Leave blank to keep current password"
@@ -118,12 +143,16 @@ export function SettingsForm({
               </label>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
                 className="w-full px-3 py-2 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-100"
                 required={newPassword.length > 0}
               />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Changing your password logs you out on all other devices.
+              </p>
             </div>
           </div>
         </div>

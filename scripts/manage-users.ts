@@ -1,9 +1,37 @@
 import { db } from "../lib/db";
-import { users, families, recipes } from "../lib/db/schema";
+import { users, families } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
-import bcrypt from "bcryptjs";
+import { createInterface } from "readline";
+import { Writable } from "stream";
+import { createUser, findUserByEmail, setPassword } from "../lib/accounts";
+import { deleteFamily, deleteUser } from "../lib/admin";
 
 const args = process.argv.slice(2);
+
+// Asked for interactively, so passwords don't end up in the shell history.
+function askPassword(): Promise<string> {
+  return new Promise((resolve) => {
+    process.stdout.write("Password (input is hidden): ");
+    const hidden = new Writable({ write: (_chunk, _encoding, done) => done() });
+    const input = createInterface({
+      input: process.stdin,
+      output: hidden,
+      terminal: process.stdin.isTTY,
+    });
+    input.on("SIGINT", () => process.exit(130));
+    input.question("", (answer) => {
+      input.close();
+      process.stdout.write("\n");
+      resolve(answer);
+    });
+  });
+}
+
+async function requireUser(email: string) {
+  const user = await findUserByEmail(email);
+  if (!user) throw new Error(`User with email '${email}' not found.`);
+  return user;
+}
 
 async function printUsage() {
   console.log(`
@@ -12,15 +40,16 @@ Usage:
 
 Users:
   list-users                                                 List all users
-  create-user <email> <name> <password> <familyId>           Create a new user
-  update-user-password <email> <newPassword>                 Update a user's password
+  create-user <email> <name> <familyId>                      Create a new user (asks for a password)
+  update-user-password <email>                               Set a new password and end all sessions
+  set-admin <email> <yes|no>                                 Allow or stop managing users in the app
   delete-user <email>                                        Delete a user
 
 Families:
   list-families                                              List all families
   create-family <name> [appName]                             Create a new family (appName defaults to 'Ginger')
   update-family <id> <name> [appName]                        Update a family's name/appName
-  delete-family <id>                                         Delete a family (only if no users attached)
+  delete-family <id>                                         Delete a family (only if it is empty)
 `);
   process.exit(1);
 }
@@ -48,77 +77,56 @@ async function main() {
       }
       
       case "create-user": {
-        const [, email, name, password, familyId] = args;
-        if (!email || !name || !password || !familyId) {
-          console.error("Error: Missing arguments for create-user.");
-          console.log("Usage: create-user <email> <name> <password> <familyId>");
+        const [, email, name, familyId] = args;
+        if (!email || !name || !familyId || args.length > 4) {
+          console.log("Usage: create-user <email> <name> <familyId>");
           process.exit(1);
         }
 
-        // Check if family exists
         const family = await db.query.families.findFirst({ where: eq(families.id, familyId) });
-        if (!family) {
-          console.error(`Error: Family with ID '${familyId}' does not exist.`);
-          process.exit(1);
-        }
+        if (!family) throw new Error(`Family with ID '${familyId}' does not exist.`);
 
-        const passwordHash = await bcrypt.hash(password, 10);
-        
-        await db.insert(users).values({
-          email,
-          name,
-          passwordHash,
-          familyId,
-        });
-        
-        console.log(`✅ Successfully created user: ${name} <${email}> in family '${family.name}'`);
+        const user = await createUser({ email, name, password: await askPassword(), familyId });
+        console.log(`✅ Successfully created user: ${user.name} <${user.email}> in family '${family.name}'`);
         break;
       }
-      
+
       case "update-user-password": {
-        const [, email, newPassword] = args;
-        if (!email || !newPassword) {
-          console.error("Error: Missing arguments for update-user-password.");
-          console.log("Usage: update-user-password <email> <newPassword>");
+        const [, email] = args;
+        if (!email || args.length > 2) {
+          console.log("Usage: update-user-password <email>");
           process.exit(1);
         }
 
-        const user = await db.query.users.findFirst({ where: eq(users.email, email) });
-        if (!user) {
-          console.error(`Error: User with email '${email}' not found.`);
+        const user = await requireUser(email);
+        await setPassword(user.id, await askPassword());
+        console.log(`✅ Successfully updated password for user: ${user.email}`);
+        break;
+      }
+
+      case "set-admin": {
+        const [, email, value] = args;
+        if (!email || !["yes", "no"].includes(value)) {
+          console.log("Usage: set-admin <email> <yes|no>");
           process.exit(1);
         }
 
-        const passwordHash = await bcrypt.hash(newPassword, 10);
-        await db.update(users)
-          .set({ passwordHash, updated_at: new Date() })
-          .where(eq(users.email, email));
-          
-        console.log(`✅ Successfully updated password for user: ${email}`);
+        const user = await requireUser(email);
+        await db.update(users).set({ isAdmin: value === "yes" }).where(eq(users.id, user.id));
+        console.log(`✅ ${user.email} is ${value === "yes" ? "now" : "no longer"} an admin`);
         break;
       }
 
       case "delete-user": {
         const [, email] = args;
         if (!email) {
-          console.error("Error: Missing argument for delete-user.");
           console.log("Usage: delete-user <email>");
           process.exit(1);
         }
 
-        // Recipes belong to the family and outlive their author, so detach them first
-        // (recipes.created_by_user_id references users.id).
-        const result = await db.transaction(async (tx) => {
-          const user = await tx.query.users.findFirst({ where: eq(users.email, email) });
-          if (!user) return [];
-          await tx.update(recipes).set({ createdByUserId: null }).where(eq(recipes.createdByUserId, user.id));
-          return tx.delete(users).where(eq(users.id, user.id)).returning();
-        });
-        if (result.length > 0) {
-          console.log(`✅ Successfully deleted user: ${email}`);
-        } else {
-          console.log(`Error: User with email '${email}' not found.`);
-        }
+        const user = await requireUser(email);
+        await deleteUser(user.id);
+        console.log(`✅ Successfully deleted user: ${user.email}`);
         break;
       }
 
@@ -188,20 +196,8 @@ async function main() {
           process.exit(1);
         }
 
-        // First check if any users belong to this family to prevent foreign key errors
-        const familyUsers = await db.query.users.findMany({ where: eq(users.familyId, id) });
-        if (familyUsers.length > 0) {
-          console.error(`Error: Cannot delete family '${id}'. It still has ${familyUsers.length} user(s) attached.`);
-          console.log(`Please delete the users first or move them to another family.`);
-          process.exit(1);
-        }
-
-        const result = await db.delete(families).where(eq(families.id, id)).returning();
-        if (result.length > 0) {
-          console.log(`✅ Successfully deleted family: '${result[0].name}' (ID: ${id})`);
-        } else {
-          console.log(`Error: Family with ID '${id}' not found.`);
-        }
+        await deleteFamily(id);
+        console.log(`✅ Successfully deleted family with ID: ${id}`);
         break;
       }
 
@@ -210,7 +206,8 @@ async function main() {
         await printUsage();
     }
   } catch (error) {
-    console.error("❌ An error occurred:", error);
+    console.error("❌", error instanceof Error ? error.message : error);
+    process.exit(1);
   }
   
   process.exit(0);

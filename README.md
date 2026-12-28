@@ -80,12 +80,15 @@ npx drizzle-kit push
 ```
 
 ### 5. Create Your Family and Users
-There is no sign-up page. Accounts are created from the command line:
+Create the first account from the command line and make it an admin:
 ```bash
 npm run manage-users create-family "Smith Family" "Ginger"   # app name is optional; prints the family ID
-npm run manage-users create-user jane@example.com Jane "a-strong-password" <familyId>
+npm run manage-users create-user jane@example.com Jane <familyId>   # asks for a password
+npm run manage-users set-admin jane@example.com yes
 ```
-Run `npm run manage-users` to list all commands, including password changes. Everyone in a family sees and edits the same recipes, meal plan and notes. The app name can be changed later in Settings.
+Then log in and open **Settings → Manage users and invitations** to invite everyone else: each link lets people join one family and expires after 72 hours. Password reset links are created there too. The login page and the invalid-link page tell users to contact "Marcin"; change that name in `app/(auth)/`.
+
+Run `npm run manage-users` to list all commands. Everyone in a family sees and edits the same recipes, meal plan and notes. The app name can be changed later in Settings.
 
 ---
 

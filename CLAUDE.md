@@ -19,7 +19,8 @@ A recipe manager and meal planner for a few families. Each family has its own re
 ```
 /
 ├── app/                        # Next.js App Router
-│   ├── (auth)/login/page.tsx   # Login page
+│   ├── (auth)/                 # Login, invitation and password reset pages
+│   ├── admin/                  # Users, families and invitations (admins only)
 │   ├── recipes/                # Recipe management
 │   │   ├── page.tsx            # Recipe list view
 │   │   ├── new/page.tsx        # New recipe (manual or LLM import)
@@ -30,6 +31,9 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── settings/page.tsx       # User and family settings
 │   └── api/                    # API routes
 │       ├── auth/               # NextAuth endpoints
+│       ├── admin/              # User, family and invitation management
+│       ├── register/           # Registration with an invitation
+│       ├── reset-password/     # New password with a reset link
 │       ├── recipes/            # CRUD for recipes
 │       ├── parse/              # LLM recipe parsing
 │       ├── upload/             # Recipe photo upload
@@ -46,6 +50,9 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── db/                     # Drizzle schema and client
 │   ├── llm/                    # DeepSeek integration
 │   ├── auth.ts                 # NextAuth configuration
+│   ├── accounts.ts             # Registration and passwords
+│   ├── admin.ts                # Admin operations
+│   ├── rate-limit.ts           # Login throttling
 │   ├── photos.ts               # Recipe photo storage (Vercel Blob)
 │   └── utils.ts                # Shared utilities
 ├── scripts/manage-users.ts     # CLI for users and families

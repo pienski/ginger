@@ -9,6 +9,7 @@ declare module "next-auth" {
       familyId: string;
       familyName: string;
       appName: string;
+      isAdmin: boolean;
     };
   }
 
@@ -17,16 +18,13 @@ declare module "next-auth" {
     email: string;
     name: string;
     familyId: string;
-    familyName: string;
-    appName: string;
+    sessionVersion: number;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
-    name: string;
     familyId: string;
-    familyName: string;
-    appName: string;
+    sessionVersion?: number; // missing in sessions from before versions existed
   }
 }

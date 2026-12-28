@@ -24,7 +24,11 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        setError("Invalid email or password");
+        setError(
+          res.error === "TooManyAttempts"
+            ? "Too many attempts. Try again in 15 minutes."
+            : "Invalid email or password"
+        );
       } else {
         router.push("/recipes");
         router.refresh();
@@ -49,6 +53,7 @@ export default function LoginPage() {
             <div>
               <input
                 type="email"
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -59,6 +64,7 @@ export default function LoginPage() {
             <div>
               <input
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -83,6 +89,10 @@ export default function LoginPage() {
               {isLoading ? "Signing in..." : "Sign in"}
             </button>
           </div>
+
+          <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+            Forgot password? Contact Marcin directly.
+          </p>
         </form>
       </div>
     </div>
