@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import RecipeList from "@/components/recipes/RecipeList";
 import AddRecipeDropdown from "@/components/recipes/AddRecipeDropdown";
 import { getRecipes, getAllTags } from "@/lib/actions/recipes";
+import { currentMonth } from "@/lib/availability";
 import { parseSort } from "@/lib/search/sort";
 import type { Metadata } from "next";
 
@@ -19,6 +20,7 @@ interface RecipesPageProps {
     tags?: string;
     sortBy?: string;
     onlyOurs?: string;
+    availableNow?: string;
   }>;
 }
 
@@ -37,6 +39,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
     : [];
   const sortBy = parseSort(resolved.sortBy, search);
   const onlyOurs = resolved.onlyOurs === "true";
+  const availableNow = resolved.availableNow === "true";
 
   const categories = process.env.CATEGORIES 
     ? process.env.CATEGORIES.split(',').map(c => c.trim()).filter(Boolean) 
@@ -49,6 +52,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
       tags,
       sortBy,
       includeOtherFamilies: !onlyOurs,
+      availableIn: availableNow ? currentMonth() : undefined,
     }),
     getAllTags(),
   ]);
@@ -69,6 +73,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
           tags,
           sortBy,
           onlyOurs,
+          availableNow,
         }}
       />
     </div>

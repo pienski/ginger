@@ -3,8 +3,10 @@ import Link from "next/link";
 
 import { getTagStyles, cn } from "@/lib/utils";
 import { formatTimeAgo, formatFullDate } from "@/lib/dates";
+import { currentMonth } from "@/lib/availability";
 
 import type { RecipeCardData } from "@/lib/search/types";
+import AvailabilityTab from "./AvailabilityTab";
 import { Highlight, MatchDetails } from "./SearchHighlights";
 
 interface RecipeCardProps {
@@ -35,6 +37,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             🍳
           </div>
         )}
+        <AvailabilityTab months={recipe.available_months} currentMonth={currentMonth()} />
       </div>
       <div className="p-5 flex flex-col flex-grow">
         <h2 className="text-xl font-bold mb-3 line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">

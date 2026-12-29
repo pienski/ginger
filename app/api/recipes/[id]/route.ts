@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
+import { parseMonths } from "@/lib/availability";
 import { deleteStoredPhoto, isOwnPhoto, isStoredPhoto } from "@/lib/photos";
 import { eq, and, or } from "drizzle-orm";
 
@@ -55,6 +56,13 @@ export async function PUT(
       return new NextResponse("Missing required fields", { status: 400 });
     }
 
+    // Left out by forms opened before this field existed: keep the saved months then.
+    const available_months =
+      body.available_months === undefined ? undefined : parseMonths(body.available_months);
+    if (available_months === null) {
+      return new NextResponse("Invalid availability months", { status: 400 });
+    }
+
     const ownRecipe = and(eq(recipes.id, id), eq(recipes.familyId, session.user.familyId));
     const existing = await db.query.recipes.findFirst({
       where: ownRecipe,
@@ -85,6 +93,7 @@ export async function PUT(
         photo_position,
         tags: tags || [],
         servings: Number(servings),
+        available_months,
         ingredients,
         use_ingredient_groups: !!use_ingredient_groups,
         directions,

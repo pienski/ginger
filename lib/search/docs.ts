@@ -25,6 +25,7 @@ export async function loadSearchDocs(familyId: string): Promise<SearchDoc[]> {
       photo_position: recipes.photo_position,
       tags: recipes.tags,
       servings: recipes.servings,
+      available_months: recipes.available_months,
       // Names only: amounts and units are most of this column's size.
       ingredients: sql<string[]>`jsonb_path_query_array(${recipes.ingredients}, '$[*].name')`,
       directions: recipes.directions,

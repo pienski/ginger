@@ -4,6 +4,7 @@
 // The index is a vocabulary: every distinct word with the places it occurs in. A query
 // compares each typed word with the vocabulary once, instead of scanning all recipes.
 
+import { isAvailableIn } from "../availability";
 import { SYNONYM_GROUPS } from "./synonyms";
 import { accentsFit, editDistance, fold, stem, tokenize } from "./text";
 import type {
@@ -258,6 +259,7 @@ export function searchRecipes(
     tags = [],
     sortBy = "relevance",
     includeOtherFamilies = true,
+    availableIn,
     limit = 15,
     offset = 0,
   }: RecipeQuery,
@@ -270,7 +272,11 @@ export function searchRecipes(
 
   const filtered = hits.filter(({ doc }) => {
     const recipe = index.docs[doc];
-    return (includeOtherFamilies || recipe.own) && tags.every((tag) => recipe.tags.includes(tag));
+    return (
+      (includeOtherFamilies || recipe.own) &&
+      (availableIn === undefined || isAvailableIn(recipe.available_months, availableIn)) &&
+      tags.every((tag) => recipe.tags.includes(tag))
+    );
   });
   filtered.sort(
     (a, b) =>
@@ -295,6 +301,7 @@ function toCard(doc: SearchDoc, match: SearchMatch): RecipeCardData {
     photo_position: doc.photo_position,
     tags: doc.tags,
     servings: doc.servings,
+    available_months: doc.available_months,
     created_at: doc.created_at,
     updated_at: doc.updated_at,
     last_cooked_at: doc.last_cooked_at,

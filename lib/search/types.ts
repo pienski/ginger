@@ -10,6 +10,7 @@ export interface RecipeCardData {
   photo_position: string | null;
   tags: string[];
   servings: number;
+  available_months: number[]; // empty = all year
   created_at: Date | string;
   updated_at: Date | string;
   last_cooked_at: string | null; // 'YYYY-MM-DD', from the family's meal plan
@@ -46,7 +47,7 @@ export type MatchMode = "exact" | "similar" | "partial";
 
 export interface SearchInfo {
   total: number;
-  totalUnfiltered: number; // hits before applying tags and "only ours"
+  totalUnfiltered: number; // hits before applying the filters (tags, "only ours", "available now")
   mode: MatchMode;
 }
 
@@ -61,6 +62,7 @@ export interface RecipeQuery {
   tags?: string[];
   sortBy?: SearchSort;
   includeOtherFamilies?: boolean;
+  availableIn?: number; // month (1-12) in which the recipe can be prepared
   limit?: number;
   offset?: number;
 }

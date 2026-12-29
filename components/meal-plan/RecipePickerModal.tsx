@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Ban, Check, Loader2, Search, X, Utensils } from "lucide-react";
 import { cn, getTagStyles } from "@/lib/utils";
-import { formatDayMonth, getTodayISO, type WeekDay } from "@/lib/dates";
+import { formatDayMonth, getTodayISO, monthOf, type WeekDay } from "@/lib/dates";
+import { formatMonths, isAvailableIn } from "@/lib/availability";
 import { getSuggestions } from "@/lib/actions/meal-plan";
 import { queryRecipes, warmSearchIndex } from "@/lib/search/client";
 import type { SearchMatch } from "@/lib/search/types";
@@ -16,6 +17,7 @@ export interface PickerItem {
   photo_position: string | null;
   tags: string[];
   last_eaten: string | null; // 'YYYY-MM-DD'
+  available_months?: number[]; // only on search results; suggestions are always available
   match?: SearchMatch; // only on search results
 }
 
@@ -102,11 +104,13 @@ export default function RecipePickerModal({
           photo_position: r.photo_position,
           tags: r.tags,
           last_eaten: r.last_cooked_at,
+          available_months: r.available_months,
           match: r.match,
         }));
       } else {
         const suggestions = await getSuggestions({
           category,
+          date: initialDate,
           today: getTodayISO(),
           all: showAll,
         });
@@ -135,7 +139,7 @@ export default function RecipePickerModal({
       cancelled = true;
       clearTimeout(spinner);
     };
-  }, [debounced, showAll, category]);
+  }, [debounced, showAll, category, initialDate]);
 
   const toggleDate = (date: string) =>
     setSelectedDates((prev) =>
@@ -447,6 +451,12 @@ export default function RecipePickerModal({
                                 ? `Last: ${formatDayMonth(item.last_eaten)}`
                                 : "Never made"}
                             </span>
+                            {item.available_months &&
+                              !isAvailableIn(item.available_months, monthOf(initialDate)) && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400">
+                                  Out of season · {formatMonths(item.available_months)}
+                                </span>
+                              )}
                           </div>
                           {item.match && <MatchDetails match={item.match} className="mt-1 text-[11px]" />}
                         </div>

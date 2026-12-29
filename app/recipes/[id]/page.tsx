@@ -12,9 +12,11 @@ import DirectionSteps from "@/components/recipes/DirectionSteps";
 import DeleteButton from "@/components/recipes/DeleteButton";
 import CopyMarkdownButton from "@/components/recipes/CopyMarkdownButton";
 import BackButton from "@/components/recipes/BackButton";
+import MonthStrip from "@/components/recipes/MonthStrip";
 import { recipeToMarkdown } from "@/lib/markdown/recipe";
 import { getTagStyles, cn } from "@/lib/utils";
 import { formatTimeAgo, formatFullDate } from "@/lib/dates";
+import { availabilityStatus, currentMonth, formatMonths, isAvailableIn } from "@/lib/availability";
 import ReactMarkdown from "react-markdown";
 import { Pencil, StickyNote, ExternalLink } from "lucide-react";
 
@@ -70,6 +72,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
   // Keep the raw 'YYYY-MM-DD' string; date helpers parse it without UTC day-shift.
   const lastCookedIso = lastCookedRow?.date ?? null;
 
+  const month = currentMonth();
   const isEditable = session.user.familyId === recipe.familyId;
 
   return (
@@ -116,6 +119,29 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
                 );
               })}
             </div>
+            {recipe.available_months.length > 0 && (
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-2">
+                <MonthStrip
+                  months={recipe.available_months}
+                  currentMonth={month}
+                  className="w-full max-w-xs"
+                />
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100">
+                    {formatMonths(recipe.available_months)}
+                  </span>
+                  {" · "}
+                  <span
+                    className={cn(
+                      isAvailableIn(recipe.available_months, month) &&
+                        "font-medium text-emerald-600 dark:text-emerald-400",
+                    )}
+                  >
+                    {availabilityStatus(recipe.available_months, month)}
+                  </span>
+                </p>
+              </div>
+            )}
             {recipe.description && (
               <p className="text-base text-gray-600 dark:text-gray-400 italic line-clamp-2 hover:line-clamp-none transition-all cursor-default">
                 {recipe.description}

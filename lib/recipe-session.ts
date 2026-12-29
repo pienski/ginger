@@ -1,7 +1,7 @@
 import { parseSort } from "@/lib/search/sort";
 import type { RecipeCardData, SearchInfo, SearchSort } from "@/lib/search/types";
 
-export const RECIPES_STORAGE_KEY = "recipe_list_session_state";
+export const RECIPES_STORAGE_KEY = "recipe_list_session_state_v2";
 export const RESET_RECIPES_EVENT = "reset-recipe-list";
 
 export interface RecipeListSessionState {
@@ -11,6 +11,7 @@ export interface RecipeListSessionState {
   selectedTags: string[];
   sortBy: SearchSort;
   onlyOurs: boolean;
+  availableNow: boolean;
   offset: number;
   hasMore: boolean;
   scrollY: number;
@@ -89,6 +90,7 @@ export function buildRecipeQueryString(params: {
   tags?: string[];
   sortBy?: SearchSort;
   onlyOurs?: boolean;
+  availableNow?: boolean;
 }): string {
   const query = new URLSearchParams();
   if (params.search && params.search.trim()) {
@@ -103,6 +105,9 @@ export function buildRecipeQueryString(params: {
   if (params.onlyOurs) {
     query.set("onlyOurs", "true");
   }
+  if (params.availableNow) {
+    query.set("availableNow", "true");
+  }
   const str = query.toString();
   return str ? `?${str}` : "";
 }
@@ -112,6 +117,7 @@ export function parseRecipeSearchParams(searchStr: string): {
   selectedTags: string[];
   sortBy: SearchSort;
   onlyOurs: boolean;
+  availableNow: boolean;
   hasFilter: boolean;
 } {
   const params = new URLSearchParams(searchStr);
@@ -122,6 +128,7 @@ export function parseRecipeSearchParams(searchStr: string): {
     : [];
   const sortBy = parseSort(params.get("sortBy"), search);
   const onlyOurs = params.get("onlyOurs") === "true";
-  const hasFilter = Boolean(search || selectedTags.length > 0 || params.get("sortBy") || onlyOurs);
-  return { search, selectedTags, sortBy, onlyOurs, hasFilter };
+  const availableNow = params.get("availableNow") === "true";
+  const hasFilter = Boolean(search || selectedTags.length > 0 || params.get("sortBy") || onlyOurs || availableNow);
+  return { search, selectedTags, sortBy, onlyOurs, availableNow, hasFilter };
 }

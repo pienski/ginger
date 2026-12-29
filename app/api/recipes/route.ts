@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
+import { parseMonths } from "@/lib/availability";
 import { isStoredPhoto } from "@/lib/photos";
 
 export async function POST(request: Request) {
@@ -18,6 +19,11 @@ export async function POST(request: Request) {
 
     if (!title || !servings || !ingredients || !directions) {
       return new NextResponse("Missing required fields", { status: 400 });
+    }
+
+    const available_months = parseMonths(body.available_months ?? []);
+    if (!available_months) {
+      return new NextResponse("Invalid availability months", { status: 400 });
     }
 
     // Uploaded photos are attached via /api/upload; a stored photo sent here
@@ -36,6 +42,7 @@ export async function POST(request: Request) {
       photo_position,
       tags: tags || [],
       servings: Number(servings),
+      available_months,
       ingredients,
       use_ingredient_groups: !!use_ingredient_groups,
       directions,

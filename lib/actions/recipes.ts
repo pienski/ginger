@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { recipes, mealPlan, families } from "@/lib/db/schema";
+import { availableInMonth } from "@/lib/db/filters";
 import { desc, asc, eq, sql, and, or } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -20,7 +21,7 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
   if (!session) throw new Error("Unauthorized");
 
   const familyId = session.user.familyId;
-  const { search = "", tags = [], sortBy = "recently_added", includeOtherFamilies = true } = params;
+  const { search = "", tags = [], sortBy = "recently_added", includeOtherFamilies = true, availableIn } = params;
   const limit = Math.min(params.limit ?? 15, MAX_PAGE_SIZE);
   const offset = params.offset ?? 0;
 
@@ -40,6 +41,10 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
     whereConditions.push(sql`${recipes.tags} @> ${JSON.stringify(tags)}::jsonb`);
   }
 
+  if (availableIn !== undefined) {
+    whereConditions.push(availableInMonth(availableIn));
+  }
+
   const query = db
     .select({
       id: recipes.id,
@@ -48,6 +53,7 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
       photo_position: recipes.photo_position,
       tags: recipes.tags,
       servings: recipes.servings,
+      available_months: recipes.available_months,
       created_at: recipes.created_at,
       updated_at: recipes.updated_at,
       last_cooked_at: sql<string | null>`max(${mealPlan.date})`,

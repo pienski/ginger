@@ -31,6 +31,7 @@ import {
   cn,
   PREDEFINED_UNITS,
 } from "@/lib/utils";
+import AvailabilityPicker from "./AvailabilityPicker";
 import RecipeCreatedCelebration from "./RecipeCreatedCelebration";
 import spriteSheet from "@/app/assets/sprite_sheet.webp";
 import { updateRecipeInSession, clearRecipeListState } from "@/lib/recipe-session";
@@ -616,6 +617,9 @@ export default function RecipeForm({
   };
   const [servings, setServings] = useState<number | "">(initialData?.servings || 2);
   const [tags, setTags] = useState<string[]>(initialData?.tags || []);
+  const [availableMonths, setAvailableMonths] = useState<number[]>(
+    initialData?.available_months || [],
+  );
   const [newTag, setNewTag] = useState("");
   const handleNewTagChange = (value: string) => {
     setNewTag(value);
@@ -748,6 +752,7 @@ export default function RecipeForm({
       photoPosition,
       servings,
       tags,
+      availableMonths,
       ingredients,
       groups,
       directions,
@@ -769,6 +774,7 @@ export default function RecipeForm({
     photoPosition,
     servings,
     tags,
+    availableMonths,
     ingredients,
     groups,
     directions,
@@ -1199,6 +1205,7 @@ export default function RecipeForm({
       photo_position: photoUrl ? photoPosition : null,
       servings: Number(servings) || 1,
       tags,
+      available_months: availableMonths,
       ingredients: finalIngredients,
       use_ingredient_groups: useIngredientGroups,
       directions: directions.map((d) => d.text).filter((t) => t.trim() !== ""),
@@ -1515,6 +1522,14 @@ export default function RecipeForm({
               );
             })}
           </div>
+        </section>
+
+        {/* Availability */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold border-b dark:border-zinc-800 pb-2 text-gray-900 dark:text-gray-100">
+            Availability
+          </h2>
+          <AvailabilityPicker months={availableMonths} onChange={setAvailableMonths} />
         </section>
 
         {/* Ingredients */}

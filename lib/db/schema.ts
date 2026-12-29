@@ -96,6 +96,8 @@ export const recipes = pgTable("recipes", {
   photo_position: text("photo_position"), // CSS object-position, e.g. "50% 30%" (focal point)
   tags: jsonb("tags").$type<string[]>().notNull().default([]),
   servings: integer("servings").notNull(),
+  // Months (1-12) in which it can be prepared; empty = all year, see lib/availability.ts
+  available_months: jsonb("available_months").$type<number[]>().notNull().default([]),
   ingredients: jsonb("ingredients").$type<Ingredient[]>().notNull(),
   use_ingredient_groups: boolean("use_ingredient_groups").notNull().default(false),
   directions: jsonb("directions").$type<string[]>().notNull(),

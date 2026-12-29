@@ -3,7 +3,8 @@
 import { db } from "@/lib/db";
 import { mealPlan, recipes } from "@/lib/db/schema";
 import { and, eq, gte, lte, sql, or } from "drizzle-orm";
-import { addDays, daysBetween } from "@/lib/dates";
+import { availableInMonth } from "@/lib/db/filters";
+import { addDays, daysBetween, monthOf } from "@/lib/dates";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
@@ -81,6 +82,7 @@ export interface SuggestedRecipe {
 
 export interface GetSuggestionsParams {
   category: string;
+  date: string; // 'YYYY-MM-DD', the planned day
   today: string; // 'YYYY-MM-DD' (client-derived "today")
   all?: boolean; // ignore the category filter and consider every recipe
 }
@@ -88,10 +90,12 @@ export interface GetSuggestionsParams {
 /**
  * Ranked recipe suggestions for a meal slot. Prioritises meals not eaten recently,
  * with a capped boost for frequently-eaten (= liked) ones. Never-eaten recipes are
- * treated as maximally stale so new recipes still surface.
+ * treated as maximally stale so new recipes still surface. Only recipes that can be
+ * prepared in the month of the planned day are suggested.
  */
 export async function getSuggestions({
   category,
+  date,
   today,
   all = false,
 }: GetSuggestionsParams): Promise<SuggestedRecipe[]> {
@@ -115,6 +119,7 @@ export async function getSuggestions({
     .leftJoin(mealPlan, and(eq(recipes.id, mealPlan.recipe_id), eq(mealPlan.familyId, familyId)))
     .where(and(
       or(eq(recipes.familyId, familyId), eq(recipes.isShared, true)),
+      availableInMonth(monthOf(date)),
       all ? undefined : sql`${recipes.tags} @> ${JSON.stringify([category])}::jsonb`
     ))
     .groupBy(recipes.id);

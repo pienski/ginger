@@ -81,6 +81,11 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 }
 
+/** The month (1-12) of a 'YYYY-MM-DD' string. */
+export function monthOf(iso: string): number {
+  return Number(iso.split("-")[1]);
+}
+
 /** Render a 'YYYY-MM-DD' string as e.g. '19 Jun' without any timezone shift. */
 export function formatDayMonth(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
