@@ -11,6 +11,7 @@ import { proteinFilterOptions, proteinsFor, type Protein, type ProteinFilter, ty
 import type { SearchMatch } from "@/lib/search/types";
 import { MatchDetails } from "@/components/recipes/SearchHighlights";
 import ProteinBadge from "@/components/recipes/ProteinBadge";
+import RecipePhoto from "@/components/recipes/RecipePhoto";
 import { ProteinFilterChips } from "@/components/recipes/ProteinChips";
 
 export interface PickerItem {
@@ -213,16 +214,8 @@ export default function RecipePickerModal({
                     ) : (
                       <Ban className="w-5 h-5 text-gray-400" />
                     )
-                  ) : selectedRecipe!.photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={selectedRecipe!.photo_url}
-                      alt={selectedRecipe!.title}
-                      style={{ objectPosition: selectedRecipe!.photo_position || "50% 50%" }}
-                      className="w-full h-full object-cover"
-                    />
                   ) : (
-                    <span className="text-xl">🍳</span>
+                    <RecipePhoto recipe={selectedRecipe!} />
                   )}
                 </div>
                 <p className="font-medium line-clamp-1 flex-1 min-w-0">{selectedRecipe!.title}</p>
@@ -429,17 +422,7 @@ export default function RecipePickerModal({
                         className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors text-left"
                       >
                         <div className="w-14 h-14 shrink-0 rounded-lg overflow-hidden bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
-                          {item.photo_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.photo_url}
-                              alt={item.title}
-                              style={{ objectPosition: item.photo_position || "50% 50%" }}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-xl text-gray-300 dark:text-gray-600">🍳</span>
-                          )}
+                          <RecipePhoto recipe={item} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-gray-900 dark:text-gray-100 line-clamp-1">

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 
 import { getTagStyles, cn } from "@/lib/utils";
@@ -8,6 +7,7 @@ import { currentMonth } from "@/lib/availability";
 import type { RecipeCardData } from "@/lib/search/types";
 import AvailabilityTab from "./AvailabilityTab";
 import ProteinBadge from "./ProteinBadge";
+import RecipePhoto from "./RecipePhoto";
 import { Highlight, MatchDetails } from "./SearchHighlights";
 
 interface RecipeCardProps {
@@ -24,20 +24,10 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       className="group border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden hover:shadow-lg transition-all bg-white dark:bg-zinc-900 flex flex-col h-full shadow-sm"
     >
       <div className="relative aspect-[4/3] w-full bg-gray-50 dark:bg-zinc-800/50 overflow-hidden">
-        {recipe.photo_url ? (
-          <img
-            src={recipe.photo_url}
-            alt={recipe.title}
-            loading="lazy"
-            decoding="async"
-            style={{ objectPosition: recipe.photo_position || "50% 50%" }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-gray-500 text-4xl">
-            🍳
-          </div>
-        )}
+        <RecipePhoto
+          recipe={recipe}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
         <AvailabilityTab months={recipe.available_months} currentMonth={currentMonth()} />
       </div>
       <div className="p-5 flex flex-col flex-grow">

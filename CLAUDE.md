@@ -56,6 +56,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── accounts.ts             # Registration and passwords
 │   ├── admin.ts                # Admin operations
 │   ├── rate-limit.ts           # Login throttling
+│   ├── placeholder.ts          # Pictures drawn for recipes without a photo
 │   ├── photos.ts               # Recipe photo storage (Vercel Blob)
 │   └── utils.ts                # Shared utilities
 ├── scripts/manage-users.ts     # CLI for users and families

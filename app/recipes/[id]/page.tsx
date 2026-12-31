@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -14,6 +13,7 @@ import CopyMarkdownButton from "@/components/recipes/CopyMarkdownButton";
 import BackButton from "@/components/recipes/BackButton";
 import MonthStrip from "@/components/recipes/MonthStrip";
 import ProteinBadge from "@/components/recipes/ProteinBadge";
+import RecipePhoto from "@/components/recipes/RecipePhoto";
 import { recipeToMarkdown } from "@/lib/markdown/recipe";
 import { getTagStyles, cn } from "@/lib/utils";
 import { formatTimeAgo, formatFullDate } from "@/lib/dates";
@@ -81,20 +81,12 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
       <BackButton />
 
       <div className="flex flex-col md:flex-row gap-6 mb-8">
-        {/* Left column: Photo (or placeholder) */}
+        {/* Left column: Photo */}
         <div className="w-full md:w-64 lg:w-80 shrink-0">
-          {recipe.photo_url ? (
-            <img
-              src={recipe.photo_url}
-              alt={recipe.title}
-              style={{ objectPosition: recipe.photo_position || "50% 50%" }}
-              className="w-full aspect-[4/3] object-cover rounded-xl shadow-sm border border-gray-100 dark:border-zinc-800"
-            />
-          ) : (
-            <div className="w-full aspect-[4/3] bg-gray-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center text-6xl shadow-inner border border-dashed border-gray-200 dark:border-zinc-800 text-gray-400">
-              🍳
-            </div>
-          )}
+          <RecipePhoto
+            recipe={recipe}
+            className="h-auto aspect-[4/3] rounded-xl shadow-sm border border-gray-100 dark:border-zinc-800"
+          />
         </div>
 
         {/* Right column: Title, tags, description, meta */}

@@ -8,6 +8,7 @@ import { addWeeks, getWeekDates, getWeekStart, getTodayISO } from "@/lib/dates";
 import { cn, getTagStyles } from "@/lib/utils";
 import type { PlannedMeal, WeekPlan } from "@/lib/actions/meal-plan";
 import type { ProteinsByTag } from "@/lib/protein";
+import RecipePhoto from "@/components/recipes/RecipePhoto";
 import RecipePickerModal, {
   type PickerItem,
   NO_MEAL_ID,
@@ -99,8 +100,8 @@ export default function MealPlanCalendar({
               title: meal.title ?? "",
               photo_url: meal.photo_url,
               photo_position: meal.photo_position,
-              tags: [],
-              main_protein: null,
+              tags: meal.tags,
+              main_protein: meal.main_protein,
               last_eaten: null,
             },
     });
@@ -132,6 +133,8 @@ export default function MealPlanCalendar({
           title: isNoMeal ? customTitle : recipe.title,
           photo_url: isNoMeal ? null : recipe.photo_url,
           photo_position: isNoMeal ? null : recipe.photo_position,
+          tags: recipe.tags,
+          main_protein: recipe.main_protein,
           servings,
         };
       }
@@ -451,17 +454,7 @@ function Cell({
         className="flex items-center gap-2 flex-1 min-w-0"
       >
         <div className="w-11 h-11 shrink-0 rounded-md overflow-hidden bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center">
-          {meal.photo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={meal.photo_url}
-              alt={meal.title ?? ""}
-              style={{ objectPosition: meal.photo_position || "50% 50%" }}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-lg">🍳</span>
-          )}
+          <RecipePhoto recipe={{ ...meal, id: meal.recipe_id! }} />
         </div>
         <div className="min-w-0 flex-1">
           <span className="block text-xs font-medium leading-snug line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">

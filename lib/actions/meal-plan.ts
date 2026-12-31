@@ -25,6 +25,8 @@ export interface PlannedMeal {
   title: string | null; // null for a "No meal" slot
   photo_url: string | null;
   photo_position: string | null;
+  tags: string[]; // tags and protein decide the picture when there is no photo
+  main_protein: Protein | null;
   servings: number; // how many servings to cook (drives grocery scaling)
 }
 
@@ -48,6 +50,8 @@ export async function getWeekPlan(mondayISO: string): Promise<WeekPlan> {
       custom_title: mealPlan.custom_title,
       photo_url: recipes.photo_url,
       photo_position: recipes.photo_position,
+      tags: recipes.tags,
+      main_protein: recipes.main_protein,
       servings: mealPlan.servings,
     })
     .from(mealPlan)
@@ -64,6 +68,8 @@ export async function getWeekPlan(mondayISO: string): Promise<WeekPlan> {
       title: row.recipe_id ? row.title : (row.custom_title || "No meal"),
       photo_url: row.photo_url,
       photo_position: row.photo_position,
+      tags: row.tags ?? [],
+      main_protein: row.main_protein,
       servings: row.servings,
     };
   }

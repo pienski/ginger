@@ -60,7 +60,7 @@ export async function POST(request: Request) {
             eq(recipes.id, recipe_id),
             or(eq(recipes.familyId, session.user.familyId), eq(recipes.isShared, true))
           ),
-          columns: { id: true, title: true, photo_url: true, photo_position: true },
+          columns: { id: true, title: true, photo_url: true, photo_position: true, tags: true, main_protein: true },
         })
       : null;
     if (recipe_id && !recipe) {
@@ -86,6 +86,8 @@ export async function POST(request: Request) {
       title: recipe?.title ?? (custom_title || "No meal"),
       photo_url: recipe?.photo_url ?? null,
       photo_position: recipe?.photo_position ?? null,
+      tags: recipe?.tags ?? [],
+      main_protein: recipe?.main_protein ?? null,
       servings,
     });
   } catch (error) {
