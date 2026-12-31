@@ -7,6 +7,7 @@ import { currentMonth } from "@/lib/availability";
 
 import type { RecipeCardData } from "@/lib/search/types";
 import AvailabilityTab from "./AvailabilityTab";
+import ProteinBadge from "./ProteinBadge";
 import { Highlight, MatchDetails } from "./SearchHighlights";
 
 interface RecipeCardProps {
@@ -44,8 +45,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           {recipe.match ? <Highlight segments={recipe.match.title} /> : recipe.title}
         </h2>
         
-        {recipe.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-5">
+        {(recipe.tags.length > 0 || recipe.main_protein) && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-5">
             {recipe.tags.map((tag) => {
               const styles = getTagStyles(tag);
               return (
@@ -63,6 +64,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
                 </span>
               );
             })}
+            <ProteinBadge protein={recipe.main_protein} className="ml-1" />
           </div>
         )}
 

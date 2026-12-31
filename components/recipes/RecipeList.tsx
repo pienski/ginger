@@ -5,7 +5,9 @@ import { getRecipes } from "@/lib/actions/recipes";
 import { queryRecipes, warmSearchIndex } from "@/lib/search/client";
 import type { RecipePage, SearchInfo, SearchSort, SortOption } from "@/lib/search/types";
 import { currentMonth } from "@/lib/availability";
+import { proteinFilterOptions, proteinsFor, type ProteinFilter, type ProteinsByTag } from "@/lib/protein";
 import RecipeCard from "./RecipeCard";
+import { ProteinFilterChips } from "./ProteinChips";
 import { getTagStyles, cn } from "@/lib/utils";
 import {
   saveRecipeListState,
@@ -21,12 +23,14 @@ interface RecipeListProps {
   initialPage: RecipePage;
   categories?: string[];
   serverTags?: string[];
+  proteinsByTag?: ProteinsByTag;
   initialFilters?: {
     search?: string;
     tags?: string[];
     sortBy?: SearchSort;
     onlyOurs?: boolean;
     availableNow?: boolean;
+    proteins?: ProteinFilter[];
   };
 }
 
@@ -34,10 +38,14 @@ const ITEMS_PER_PAGE = 15;
 const SEARCH_DEBOUNCE_MS = 150; // searching is local, so this only spares re-rendering
 const BUSY_DELAY_MS = 150; // quicker updates show no loading state, to avoid flicker
 
+const sameProteins = (a: ProteinFilter[], b: ProteinFilter[]) =>
+  a.length === b.length && a.every((protein) => b.includes(protein));
+
 export default function RecipeList({
   initialPage,
   categories = [],
   serverTags = [],
+  proteinsByTag = {},
   initialFilters,
 }: RecipeListProps) {
   const initSearch = initialFilters?.search ?? "";
@@ -45,6 +53,7 @@ export default function RecipeList({
   const initSortBy = initialFilters?.sortBy ?? "recently_added";
   const initOnlyOurs = initialFilters?.onlyOurs ?? false;
   const initAvailableNow = initialFilters?.availableNow ?? false;
+  const initProteins = useMemo(() => initialFilters?.proteins ?? [], [initialFilters?.proteins]);
 
   const [recipes, setRecipes] = useState(initialPage.recipes);
   const [searchInfo, setSearchInfo] = useState<SearchInfo | null>(initialPage.searchInfo);
@@ -60,6 +69,7 @@ export default function RecipeList({
   const sortBy = isSearching ? searchSort : browseSort;
   const [onlyOurs, setOnlyOurs] = useState(initOnlyOurs);
   const [availableNow, setAvailableNow] = useState(initAvailableNow);
+  const [proteins, setProteins] = useState<ProteinFilter[]>(initProteins);
   const [loading, setLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -81,6 +91,7 @@ export default function RecipeList({
     sortBy: initSortBy,
     onlyOurs: initOnlyOurs,
     availableNow: initAvailableNow,
+    proteins: initProteins,
   });
 
   // Store restore target until rendered recipes are committed to the DOM
@@ -99,6 +110,7 @@ export default function RecipeList({
   const sortByRef = useRef(sortBy);
   const onlyOursRef = useRef(onlyOurs);
   const availableNowRef = useRef(availableNow);
+  const proteinsRef = useRef(proteins);
   const offsetRef = useRef(offset);
   const hasMoreRef = useRef(hasMore);
 
@@ -110,6 +122,7 @@ export default function RecipeList({
     sortByRef.current = sortBy;
     onlyOursRef.current = onlyOurs;
     availableNowRef.current = availableNow;
+    proteinsRef.current = proteins;
     offsetRef.current = offset;
     hasMoreRef.current = hasMore;
   });
@@ -154,6 +167,7 @@ export default function RecipeList({
       sortBy: sortByRef.current,
       onlyOurs: onlyOursRef.current,
       availableNow: availableNowRef.current,
+      proteins: proteinsRef.current,
       offset: offsetRef.current,
       hasMore: hasMoreRef.current,
       scrollY: currentScrollY,
@@ -184,7 +198,8 @@ export default function RecipeList({
           tagsMatch &&
           cached.sortBy === urlFilters.sortBy &&
           cached.onlyOurs === urlFilters.onlyOurs &&
-          cached.availableNow === urlFilters.availableNow;
+          cached.availableNow === urlFilters.availableNow &&
+          sameProteins(cached.proteins, urlFilters.proteins);
 
         if (filtersMatch) {
           isRestoringRef.current = true;
@@ -196,6 +211,7 @@ export default function RecipeList({
             sortBy: cached.sortBy,
             onlyOurs: cached.onlyOurs,
             availableNow: cached.availableNow,
+            proteins: cached.proteins,
           };
 
           pendingRestoreRef.current = {
@@ -213,6 +229,7 @@ export default function RecipeList({
           applySort(cached.search, cached.sortBy);
           setOnlyOurs(cached.onlyOurs);
           setAvailableNow(cached.availableNow);
+          setProteins(cached.proteins);
           setOffset(cached.offset);
           setHasMore(cached.hasMore);
           scrollYRef.current = cached.scrollY;
@@ -224,6 +241,7 @@ export default function RecipeList({
             sortBy: cached.sortBy,
             onlyOurs: cached.onlyOurs,
             availableNow: cached.availableNow,
+            proteins: cached.proteins,
           });
           window.history.replaceState(null, "", `/recipes${qs}`);
           return;
@@ -244,7 +262,8 @@ export default function RecipeList({
           tagsDiffer ||
           urlFilters.sortBy !== initSortBy ||
           urlFilters.onlyOurs !== initOnlyOurs ||
-          urlFilters.availableNow !== initAvailableNow;
+          urlFilters.availableNow !== initAvailableNow ||
+          !sameProteins(urlFilters.proteins, initProteins);
 
         if (filtersDiffer) {
           setSearch(urlFilters.search);
@@ -253,10 +272,11 @@ export default function RecipeList({
           applySort(urlFilters.search, urlFilters.sortBy);
           setOnlyOurs(urlFilters.onlyOurs);
           setAvailableNow(urlFilters.availableNow);
+          setProteins(urlFilters.proteins);
         }
       }
     });
-  }, [initSearch, initTags, initSortBy, initOnlyOurs, initAvailableNow, applySort]);
+  }, [initSearch, initTags, initSortBy, initOnlyOurs, initAvailableNow, initProteins, applySort]);
 
   // Execute scroll restoration once restored recipes are committed to the DOM
   useEffect(() => {
@@ -327,6 +347,7 @@ export default function RecipeList({
       setSearchSort("relevance");
       setOnlyOurs(false);
       setAvailableNow(false);
+      setProteins([]);
       window.history.replaceState(null, "", "/recipes");
       window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -337,6 +358,7 @@ export default function RecipeList({
         sortBy: "recently_added",
         onlyOurs: false,
         availableNow: false,
+        proteins: [],
       };
       const request = ++latestRequest.current;
       setIsUpdating(true);
@@ -395,12 +417,13 @@ export default function RecipeList({
       sortBy,
       onlyOurs,
       availableNow,
+      proteins,
     });
     const targetUrl = `/recipes${qs}`;
     if (typeof window !== "undefined" && window.location.pathname + window.location.search !== targetUrl) {
       window.history.replaceState(null, "", targetUrl);
     }
-  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, availableNow, isRestoring]);
+  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, availableNow, proteins, isRestoring]);
 
   // Handle user-initiated filter/sort changes. Runs again when a restore ends, to pick up
   // changes made during it.
@@ -422,7 +445,8 @@ export default function RecipeList({
       tagsChanged ||
       prev.sortBy !== sortBy ||
       prev.onlyOurs !== onlyOurs ||
-      prev.availableNow !== availableNow;
+      prev.availableNow !== availableNow ||
+      !sameProteins(prev.proteins, proteins);
 
     if (!hasChanged) return;
 
@@ -432,6 +456,7 @@ export default function RecipeList({
       sortBy,
       onlyOurs,
       availableNow,
+      proteins,
     };
 
     const request = ++latestRequest.current;
@@ -448,6 +473,7 @@ export default function RecipeList({
           sortBy,
           includeOtherFamilies: !onlyOurs,
           availableIn: availableNow ? currentMonth() : undefined,
+          proteins: proteinsFor(proteins),
         });
         if (request !== latestRequest.current) return;
         showFirstPage(page);
@@ -463,6 +489,7 @@ export default function RecipeList({
           sortBy,
           onlyOurs,
           availableNow,
+          proteins,
           offset: page.recipes.length,
           hasMore: page.hasMore,
           scrollY: 0,
@@ -477,7 +504,7 @@ export default function RecipeList({
     };
 
     refreshRecipes();
-  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, availableNow, isRestoring, showFirstPage]);
+  }, [debouncedSearch, selectedTags, sortBy, onlyOurs, availableNow, proteins, isRestoring, showFirstPage]);
 
   const loadMore = useCallback(async () => {
     if (loading || !hasMore || isRestoringRef.current) return;
@@ -493,6 +520,7 @@ export default function RecipeList({
         sortBy: sortByRef.current,
         includeOtherFamilies: !onlyOursRef.current,
         availableIn: availableNowRef.current ? currentMonth() : undefined,
+        proteins: proteinsFor(proteinsRef.current),
       });
       // The filters changed meanwhile: this page belongs to another list.
       if (request !== latestRequest.current) return;
@@ -547,6 +575,7 @@ export default function RecipeList({
     setSelectedTags([]);
     setOnlyOurs(false);
     setAvailableNow(false);
+    setProteins([]);
     clearRecipeListState();
     window.history.replaceState(null, "", "/recipes");
   };
@@ -556,7 +585,11 @@ export default function RecipeList({
     setSelectedTags([]);
     setOnlyOurs(false);
     setAvailableNow(false);
+    setProteins([]);
   };
+
+  // Offered once a meal is picked, to keep the panel short.
+  const showProteinFilter = proteins.length > 0 || selectedTags.some((t) => categories.includes(t));
 
   return (
     <div>
@@ -656,7 +689,7 @@ export default function RecipeList({
       </div>
 
       {allTags.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-8">
+        <div className={cn("flex flex-wrap gap-2", !showProteinFilter && "mb-8")}>
           {allTags.map((tag) => {
             const isSelected = selectedTags.includes(tag);
             const styles = getTagStyles(tag);
@@ -675,7 +708,7 @@ export default function RecipeList({
               </button>
             );
           })}
-          {(selectedTags.length > 0 || search || onlyOurs || availableNow) && (
+          {(selectedTags.length > 0 || search || onlyOurs || availableNow || proteins.length > 0) && (
             <button
               onClick={clearFilters}
               className="px-3 py-1.5 rounded-full text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
@@ -683,6 +716,16 @@ export default function RecipeList({
               Clear filters
             </button>
           )}
+        </div>
+      )}
+
+      {showProteinFilter && (
+        <div className="mt-3 mb-8">
+          <ProteinFilterChips
+            options={proteinFilterOptions(proteinsByTag, selectedTags)}
+            selected={proteins}
+            onChange={setProteins}
+          />
         </div>
       )}
 

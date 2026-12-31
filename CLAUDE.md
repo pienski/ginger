@@ -52,6 +52,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── search/                 # Recipe search engine and index (`npm test`)
 │   ├── auth.ts                 # NextAuth configuration
 │   ├── availability.ts         # Months in which a recipe can be prepared
+│   ├── protein.ts              # Main protein of a recipe and its filters
 │   ├── accounts.ts             # Registration and passwords
 │   ├── admin.ts                # Admin operations
 │   ├── rate-limit.ts           # Login throttling

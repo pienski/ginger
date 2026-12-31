@@ -26,6 +26,7 @@ export default function BackButton({
         sortBy: cached.sortBy,
         onlyOurs: cached.onlyOurs,
         availableNow: cached.availableNow,
+        proteins: cached.proteins,
       });
       return `/recipes${qs}`;
     }

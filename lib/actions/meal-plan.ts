@@ -2,9 +2,10 @@
 
 import { db } from "@/lib/db";
 import { mealPlan, recipes } from "@/lib/db/schema";
-import { and, eq, gte, lte, sql, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql, or } from "drizzle-orm";
 import { availableInMonth } from "@/lib/db/filters";
 import { addDays, daysBetween, monthOf } from "@/lib/dates";
+import type { Protein } from "@/lib/protein";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
@@ -75,6 +76,7 @@ export interface SuggestedRecipe {
   photo_url: string | null;
   photo_position: string | null;
   tags: string[];
+  main_protein: Protein | null;
   last_eaten: string | null; // 'YYYY-MM-DD'
   freq: number; // cooks within FREQ_WINDOW_DAYS
   score: number;
@@ -85,6 +87,7 @@ export interface GetSuggestionsParams {
   date: string; // 'YYYY-MM-DD', the planned day
   today: string; // 'YYYY-MM-DD' (client-derived "today")
   all?: boolean; // ignore the category filter and consider every recipe
+  proteins?: Protein[]; // only these main proteins; empty = no filter
 }
 
 /**
@@ -98,6 +101,7 @@ export async function getSuggestions({
   date,
   today,
   all = false,
+  proteins = [],
 }: GetSuggestionsParams): Promise<SuggestedRecipe[]> {
   const session = await getServerSession(authOptions);
   if (!session) throw new Error("Unauthorized");
@@ -112,6 +116,7 @@ export async function getSuggestions({
       photo_url: recipes.photo_url,
       photo_position: recipes.photo_position,
       tags: recipes.tags,
+      main_protein: recipes.main_protein,
       last_eaten: sql<string | null>`max(${mealPlan.date})`,
       freq: sql<number>`count(${mealPlan.id}) filter (where ${mealPlan.date} >= ${windowStart} AND ${mealPlan.familyId} = ${familyId})`,
     })
@@ -120,6 +125,7 @@ export async function getSuggestions({
     .where(and(
       or(eq(recipes.familyId, familyId), eq(recipes.isShared, true)),
       availableInMonth(monthOf(date)),
+      proteins.length > 0 ? inArray(recipes.main_protein, proteins) : undefined,
       all ? undefined : sql`${recipes.tags} @> ${JSON.stringify([category])}::jsonb`
     ))
     .groupBy(recipes.id);
@@ -143,6 +149,7 @@ export async function getSuggestions({
       photo_url: row.photo_url,
       photo_position: row.photo_position,
       tags: row.tags,
+      main_protein: row.main_protein,
       last_eaten: lastEaten,
       freq,
       score: recency + freqBoost,

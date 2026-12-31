@@ -3,8 +3,9 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import RecipeList from "@/components/recipes/RecipeList";
 import AddRecipeDropdown from "@/components/recipes/AddRecipeDropdown";
-import { getRecipes, getAllTags } from "@/lib/actions/recipes";
+import { getRecipes, getAllTags, getProteinsByTag } from "@/lib/actions/recipes";
 import { currentMonth } from "@/lib/availability";
+import { parseProteinFilters, proteinsFor } from "@/lib/protein";
 import { parseSort } from "@/lib/search/sort";
 import type { Metadata } from "next";
 
@@ -21,6 +22,7 @@ interface RecipesPageProps {
     sortBy?: string;
     onlyOurs?: string;
     availableNow?: string;
+    protein?: string;
   }>;
 }
 
@@ -40,12 +42,13 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
   const sortBy = parseSort(resolved.sortBy, search);
   const onlyOurs = resolved.onlyOurs === "true";
   const availableNow = resolved.availableNow === "true";
+  const proteins = parseProteinFilters(resolved.protein);
 
   const categories = process.env.CATEGORIES 
     ? process.env.CATEGORIES.split(',').map(c => c.trim()).filter(Boolean) 
     : [];
 
-  const [initialPage, allTags] = await Promise.all([
+  const [initialPage, allTags, proteinsByTag] = await Promise.all([
     getRecipes({
       limit: 15,
       search,
@@ -53,8 +56,10 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
       sortBy,
       includeOtherFamilies: !onlyOurs,
       availableIn: availableNow ? currentMonth() : undefined,
+      proteins: proteinsFor(proteins),
     }),
     getAllTags(),
+    getProteinsByTag(),
   ]);
 
   return (
@@ -68,12 +73,14 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
         initialPage={initialPage} 
         categories={categories} 
         serverTags={allTags}
+        proteinsByTag={proteinsByTag}
         initialFilters={{
           search,
           tags,
           sortBy,
           onlyOurs,
           availableNow,
+          proteins,
         }}
       />
     </div>

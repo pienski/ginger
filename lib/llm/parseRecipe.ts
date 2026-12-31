@@ -1,6 +1,7 @@
 import { deepseek } from "@ai-sdk/deepseek";
 import { generateObject } from "ai";
 import { z } from "zod";
+import { PROTEINS } from "../protein";
 
 const ingredientSchema = z.object({
   name: z
@@ -55,6 +56,16 @@ const recipeSchema = z.object({
     .array(z.string())
     .describe(
       "A list of relevant tags like 'Dinner', 'Spicy', 'Dessert', 'Quick'",
+    ),
+  main_protein: z
+    .enum(PROTEINS)
+    .nullable()
+    .describe(
+      "The main protein source of the dish. If it contains any meat (including ham, bacon or sausage), " +
+        "poultry or fish/seafood, even a little, use that one; with several of them, the largest. " +
+        "Otherwise the one providing most of the protein: 'tofu' (also tempeh), 'legumes' (lentils, chickpeas, beans), " +
+        "'eggs' or 'dairy'. Ignore eggs used only as a binder, cheese used only as a topping, and stock or fish sauce. " +
+        "Use null for desserts, drinks, sauces and dishes without a real protein source.",
     ),
   ingredients: z.array(ingredientSchema),
   use_ingredient_groups: z

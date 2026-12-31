@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getWeekPlan } from "@/lib/actions/meal-plan";
+import { getProteinsByTag } from "@/lib/actions/recipes";
 import { getWeekStart } from "@/lib/dates";
 import MealPlanCalendar from "@/components/meal-plan/MealPlanCalendar";
 import type { Metadata } from "next";
@@ -34,7 +35,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
     ? process.env.CATEGORIES.split(",").map((c) => c.trim()).filter(Boolean)
     : [];
 
-  const plan = await getWeekPlan(weekStart);
+  const [plan, proteinsByTag] = await Promise.all([getWeekPlan(weekStart), getProteinsByTag()]);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -44,6 +45,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
         weekProvided={weekProvided}
         categories={categories}
         plan={plan}
+        proteinsByTag={proteinsByTag}
       />
     </div>
   );

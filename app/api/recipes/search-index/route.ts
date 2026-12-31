@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getSearchDocsVersion, loadSearchDocs } from "@/lib/search/docs";
 
 // Raise when the shape of SearchDoc or the text clean-up changes, so browsers drop old copies.
-const FORMAT = 2;
+const FORMAT = 3;
 
 // The browser keeps a copy but must ask before using it (no-cache). Usually nothing has
 // changed and the answer is an empty 304 that costs one small query.

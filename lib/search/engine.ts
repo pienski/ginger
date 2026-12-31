@@ -260,6 +260,7 @@ export function searchRecipes(
     sortBy = "relevance",
     includeOtherFamilies = true,
     availableIn,
+    proteins = [],
     limit = 15,
     offset = 0,
   }: RecipeQuery,
@@ -275,6 +276,8 @@ export function searchRecipes(
     return (
       (includeOtherFamilies || recipe.own) &&
       (availableIn === undefined || isAvailableIn(recipe.available_months, availableIn)) &&
+      (proteins.length === 0 ||
+        (recipe.main_protein !== null && proteins.includes(recipe.main_protein))) &&
       tags.every((tag) => recipe.tags.includes(tag))
     );
   });
@@ -302,6 +305,7 @@ function toCard(doc: SearchDoc, match: SearchMatch): RecipeCardData {
     tags: doc.tags,
     servings: doc.servings,
     available_months: doc.available_months,
+    main_protein: doc.main_protein,
     created_at: doc.created_at,
     updated_at: doc.updated_at,
     last_cooked_at: doc.last_cooked_at,

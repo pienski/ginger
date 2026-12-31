@@ -1,3 +1,5 @@
+import type { Protein } from "../protein";
+
 export type SortOption = "recently_added" | "recently_cooked" | "alphabetical";
 /** "relevance" only makes sense while searching, where it is the default. */
 export type SearchSort = SortOption | "relevance";
@@ -11,6 +13,7 @@ export interface RecipeCardData {
   tags: string[];
   servings: number;
   available_months: number[]; // empty = all year
+  main_protein: Protein | null;
   created_at: Date | string;
   updated_at: Date | string;
   last_cooked_at: string | null; // 'YYYY-MM-DD', from the family's meal plan
@@ -47,7 +50,7 @@ export type MatchMode = "exact" | "similar" | "partial";
 
 export interface SearchInfo {
   total: number;
-  totalUnfiltered: number; // hits before applying the filters (tags, "only ours", "available now")
+  totalUnfiltered: number; // hits before applying the filters (tags, protein, "only ours", "available now")
   mode: MatchMode;
 }
 
@@ -63,6 +66,7 @@ export interface RecipeQuery {
   sortBy?: SearchSort;
   includeOtherFamilies?: boolean;
   availableIn?: number; // month (1-12) in which the recipe can be prepared
+  proteins?: Protein[]; // any of these; empty = no filter
   limit?: number;
   offset?: number;
 }

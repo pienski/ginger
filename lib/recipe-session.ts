@@ -1,7 +1,8 @@
+import { parseProteinFilters, type ProteinFilter } from "@/lib/protein";
 import { parseSort } from "@/lib/search/sort";
 import type { RecipeCardData, SearchInfo, SearchSort } from "@/lib/search/types";
 
-export const RECIPES_STORAGE_KEY = "recipe_list_session_state_v2";
+export const RECIPES_STORAGE_KEY = "recipe_list_session_state_v3";
 export const RESET_RECIPES_EVENT = "reset-recipe-list";
 
 export interface RecipeListSessionState {
@@ -12,6 +13,7 @@ export interface RecipeListSessionState {
   sortBy: SearchSort;
   onlyOurs: boolean;
   availableNow: boolean;
+  proteins: ProteinFilter[];
   offset: number;
   hasMore: boolean;
   scrollY: number;
@@ -91,6 +93,7 @@ export function buildRecipeQueryString(params: {
   sortBy?: SearchSort;
   onlyOurs?: boolean;
   availableNow?: boolean;
+  proteins?: ProteinFilter[];
 }): string {
   const query = new URLSearchParams();
   if (params.search && params.search.trim()) {
@@ -108,6 +111,9 @@ export function buildRecipeQueryString(params: {
   if (params.availableNow) {
     query.set("availableNow", "true");
   }
+  if (params.proteins && params.proteins.length > 0) {
+    query.set("protein", params.proteins.join(","));
+  }
   const str = query.toString();
   return str ? `?${str}` : "";
 }
@@ -118,6 +124,7 @@ export function parseRecipeSearchParams(searchStr: string): {
   sortBy: SearchSort;
   onlyOurs: boolean;
   availableNow: boolean;
+  proteins: ProteinFilter[];
   hasFilter: boolean;
 } {
   const params = new URLSearchParams(searchStr);
@@ -129,6 +136,9 @@ export function parseRecipeSearchParams(searchStr: string): {
   const sortBy = parseSort(params.get("sortBy"), search);
   const onlyOurs = params.get("onlyOurs") === "true";
   const availableNow = params.get("availableNow") === "true";
-  const hasFilter = Boolean(search || selectedTags.length > 0 || params.get("sortBy") || onlyOurs || availableNow);
-  return { search, selectedTags, sortBy, onlyOurs, availableNow, hasFilter };
+  const proteins = parseProteinFilters(params.get("protein"));
+  const hasFilter = Boolean(
+    search || selectedTags.length > 0 || params.get("sortBy") || onlyOurs || availableNow || proteins.length > 0,
+  );
+  return { search, selectedTags, sortBy, onlyOurs, availableNow, proteins, hasFilter };
 }

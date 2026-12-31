@@ -12,6 +12,7 @@ const doc = (id: string, title: string, rest: Partial<SearchDoc> = {}): SearchDo
   tags: [],
   servings: 2,
   available_months: [],
+  main_protein: null,
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
   last_cooked_at: null,
@@ -25,8 +26,8 @@ const doc = (id: string, title: string, rest: Partial<SearchDoc> = {}): SearchDo
 });
 
 const index = buildSearchIndex([
-  doc("salmon", "Łosoś w glazurze miso", { tags: ["Obiad"], ingredients: ["filet z łososia", "pasta miso", "miód"] }),
-  doc("chicken", "Fajitas z kurczakiem", { tags: ["Obiad"], ingredients: ["pierś z kurczaka", "papryka", "ryż"] }),
+  doc("salmon", "Łosoś w glazurze miso", { tags: ["Obiad"], ingredients: ["filet z łososia", "pasta miso", "miód"], main_protein: "fish" }),
+  doc("chicken", "Fajitas z kurczakiem", { tags: ["Obiad"], ingredients: ["pierś z kurczaka", "papryka", "ryż"], main_protein: "poultry" }),
   doc("baked", "Baked chicken", { own: false, ingredients: ["chicken thighs", "garlic", "rice"] }),
   doc("pasta", "Makaron z kurkami", { tags: ["Obiad"], ingredients: ["makaron", "kurki", "czosnek"], last_cooked_at: "2026-02-01", available_months: [6, 7, 8, 9, 10] }),
   doc("pancakes", "Naleśniki", {
@@ -118,6 +119,14 @@ test("filters by month", () => {
   assert.deepEqual(winter.recipes, []);
   assert.equal(winter.searchInfo?.totalUnfiltered, 1);
   assert.ok(ids("kurczak", { availableIn: 1 }).includes("chicken")); // all year
+});
+
+test("filters by main protein", () => {
+  assert.deepEqual(ids("obiad", { proteins: ["fish"] }), ["salmon"]);
+  assert.deepEqual(ids("obiad", { proteins: ["fish", "poultry"] }).sort(), ["chicken", "salmon"]);
+  assert.deepEqual(ids("obiad", { proteins: ["tofu"] }), []);
+  assert.ok(ids("obiad", { proteins: [] }).includes("pasta")); // no filter, so none is fine
+  assert.equal(run("losos").recipes[0].main_protein, "fish");
 });
 
 test("sorts and pages", () => {

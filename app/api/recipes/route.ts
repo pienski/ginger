@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
 import { parseMonths } from "@/lib/availability";
+import { parseProtein } from "@/lib/protein";
 import { isStoredPhoto } from "@/lib/photos";
 
 export async function POST(request: Request) {
@@ -26,6 +27,11 @@ export async function POST(request: Request) {
       return new NextResponse("Invalid availability months", { status: 400 });
     }
 
+    const main_protein = parseProtein(body.main_protein ?? null);
+    if (main_protein === undefined) {
+      return new NextResponse("Invalid main protein", { status: 400 });
+    }
+
     // Uploaded photos are attached via /api/upload; a stored photo sent here
     // would belong to another recipe.
     if (isStoredPhoto(photo_url)) {
@@ -43,6 +49,7 @@ export async function POST(request: Request) {
       tags: tags || [],
       servings: Number(servings),
       available_months,
+      main_protein,
       ingredients,
       use_ingredient_groups: !!use_ingredient_groups,
       directions,

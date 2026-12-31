@@ -3,11 +3,12 @@
 import { db } from "@/lib/db";
 import { recipes, mealPlan, families } from "@/lib/db/schema";
 import { availableInMonth } from "@/lib/db/filters";
-import { desc, asc, eq, sql, and, or } from "drizzle-orm";
+import { desc, asc, eq, inArray, sql, and, or } from "drizzle-orm";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { loadSearchDocs } from "@/lib/search/docs";
 import { buildSearchIndex, searchRecipes } from "@/lib/search/engine";
+import type { Protein, ProteinsByTag } from "@/lib/protein";
 import type { RecipePage, RecipeQuery } from "@/lib/search/types";
 
 const MAX_PAGE_SIZE = 50;
@@ -21,7 +22,7 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
   if (!session) throw new Error("Unauthorized");
 
   const familyId = session.user.familyId;
-  const { search = "", tags = [], sortBy = "recently_added", includeOtherFamilies = true, availableIn } = params;
+  const { search = "", tags = [], sortBy = "recently_added", includeOtherFamilies = true, availableIn, proteins = [] } = params;
   const limit = Math.min(params.limit ?? 15, MAX_PAGE_SIZE);
   const offset = params.offset ?? 0;
 
@@ -45,6 +46,10 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
     whereConditions.push(availableInMonth(availableIn));
   }
 
+  if (proteins.length > 0) {
+    whereConditions.push(inArray(recipes.main_protein, proteins));
+  }
+
   const query = db
     .select({
       id: recipes.id,
@@ -54,6 +59,7 @@ export async function getRecipes(params: RecipeQuery = {}): Promise<RecipePage> 
       tags: recipes.tags,
       servings: recipes.servings,
       available_months: recipes.available_months,
+      main_protein: recipes.main_protein,
       created_at: recipes.created_at,
       updated_at: recipes.updated_at,
       last_cooked_at: sql<string | null>`max(${mealPlan.date})`,
@@ -98,4 +104,18 @@ export async function getAllTags() {
     sql`SELECT DISTINCT jsonb_array_elements_text(${recipes.tags}) as tag FROM ${recipes} WHERE ${recipes.familyId} = ${familyId} OR ${recipes.isShared} = true ORDER BY tag ASC`
   );
   return results.map((r) => r.tag as string);
+}
+
+/** Which main proteins occur with each tag, to offer only filters that find something. */
+export async function getProteinsByTag(): Promise<ProteinsByTag> {
+  const session = await getServerSession(authOptions);
+  if (!session) throw new Error("Unauthorized");
+
+  const familyId = session.user.familyId;
+  const rows = await db.execute<{ tag: string; protein: Protein }>(
+    sql`SELECT DISTINCT jsonb_array_elements_text(${recipes.tags}) AS tag, ${recipes.main_protein} AS protein FROM ${recipes} WHERE ${recipes.main_protein} IS NOT NULL AND (${recipes.familyId} = ${familyId} OR ${recipes.isShared} = true)`
+  );
+  const byTag: ProteinsByTag = {};
+  for (const { tag, protein } of rows) (byTag[tag] ??= []).push(protein);
+  return byTag;
 }

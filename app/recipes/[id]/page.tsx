@@ -13,6 +13,7 @@ import DeleteButton from "@/components/recipes/DeleteButton";
 import CopyMarkdownButton from "@/components/recipes/CopyMarkdownButton";
 import BackButton from "@/components/recipes/BackButton";
 import MonthStrip from "@/components/recipes/MonthStrip";
+import ProteinBadge from "@/components/recipes/ProteinBadge";
 import { recipeToMarkdown } from "@/lib/markdown/recipe";
 import { getTagStyles, cn } from "@/lib/utils";
 import { formatTimeAgo, formatFullDate } from "@/lib/dates";
@@ -100,7 +101,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
         <div className="w-full md:flex-1 flex flex-col justify-between py-1">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-3 leading-tight">{recipe.title}</h1>
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2 mb-4">
               {recipe.tags.map((tag) => {
                 const styles = getTagStyles(tag);
                 return (
@@ -118,6 +119,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
                   </span>
                 );
               })}
+              <ProteinBadge protein={recipe.main_protein} className="ml-1 text-sm" />
             </div>
             {recipe.available_months.length > 0 && (
               <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-2">

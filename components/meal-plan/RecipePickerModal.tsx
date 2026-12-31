@@ -7,8 +7,11 @@ import { formatDayMonth, getTodayISO, monthOf, type WeekDay } from "@/lib/dates"
 import { formatMonths, isAvailableIn } from "@/lib/availability";
 import { getSuggestions } from "@/lib/actions/meal-plan";
 import { queryRecipes, warmSearchIndex } from "@/lib/search/client";
+import { proteinFilterOptions, proteinsFor, type Protein, type ProteinFilter, type ProteinsByTag } from "@/lib/protein";
 import type { SearchMatch } from "@/lib/search/types";
 import { MatchDetails } from "@/components/recipes/SearchHighlights";
+import ProteinBadge from "@/components/recipes/ProteinBadge";
+import { ProteinFilterChips } from "@/components/recipes/ProteinChips";
 
 export interface PickerItem {
   id: string;
@@ -16,6 +19,7 @@ export interface PickerItem {
   photo_url: string | null;
   photo_position: string | null;
   tags: string[];
+  main_protein: Protein | null;
   last_eaten: string | null; // 'YYYY-MM-DD'
   available_months?: number[]; // only on search results; suggestions are always available
   match?: SearchMatch; // only on search results
@@ -29,6 +33,7 @@ export const NO_MEAL_ITEM: PickerItem = {
   photo_url: null,
   photo_position: null,
   tags: [],
+  main_protein: null,
   last_eaten: null,
 };
 
@@ -38,6 +43,7 @@ interface RecipePickerModalProps {
   category: string;
   presetRecipe?: PickerItem | null; // "Repeat" mode: recipe already chosen
   initialServings?: number; // servings to pre-fill the stepper with (default 2)
+  proteinsByTag: ProteinsByTag;
   occupied: Record<string, string>; // date -> existing recipe title for this category
   onClose: () => void;
   onConfirm: (recipe: PickerItem, dates: string[], servings: number) => void;
@@ -49,6 +55,7 @@ export default function RecipePickerModal({
   category,
   presetRecipe = null,
   initialServings = 2,
+  proteinsByTag,
   occupied,
   onClose,
   onConfirm,
@@ -59,6 +66,7 @@ export default function RecipePickerModal({
 
   // Recipe-list state (only used in the "choose recipe" step).
   const [showAll, setShowAll] = useState(false);
+  const [proteins, setProteins] = useState<ProteinFilter[]>([]);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [items, setItems] = useState<PickerItem[]>([]);
@@ -94,6 +102,7 @@ export default function RecipePickerModal({
         const { recipes } = await queryRecipes({
           search: debounced,
           tags: showAll ? [] : [category],
+          proteins: proteinsFor(proteins),
           limit: 20,
           includeOtherFamilies: true,
         });
@@ -103,6 +112,7 @@ export default function RecipePickerModal({
           photo_url: r.photo_url,
           photo_position: r.photo_position,
           tags: r.tags,
+          main_protein: r.main_protein,
           last_eaten: r.last_cooked_at,
           available_months: r.available_months,
           match: r.match,
@@ -113,6 +123,7 @@ export default function RecipePickerModal({
           date: initialDate,
           today: getTodayISO(),
           all: showAll,
+          proteins: proteinsFor(proteins),
         });
         result = suggestions.map((s) => ({
           id: s.id,
@@ -120,6 +131,7 @@ export default function RecipePickerModal({
           photo_url: s.photo_url,
           photo_position: s.photo_position,
           tags: s.tags,
+          main_protein: s.main_protein,
           last_eaten: s.last_eaten,
         }));
       }
@@ -139,7 +151,7 @@ export default function RecipePickerModal({
       cancelled = true;
       clearTimeout(spinner);
     };
-  }, [debounced, showAll, category, initialDate]);
+  }, [debounced, showAll, proteins, category, initialDate]);
 
   const toggleDate = (date: string) =>
     setSelectedDates((prev) =>
@@ -363,6 +375,11 @@ export default function RecipePickerModal({
                   {showAll ? `Filter to ${category}` : "Show all recipes"}
                 </button>
               </div>
+              <ProteinFilterChips
+                options={proteinFilterOptions(proteinsByTag, showAll ? [] : [category])}
+                selected={proteins}
+                onChange={setProteins}
+              />
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -446,6 +463,7 @@ export default function RecipePickerModal({
                                 </span>
                               );
                             })}
+                            <ProteinBadge protein={item.main_protein} className="text-[11px]" />
                             <span className="text-[11px] italic text-gray-400">
                               {item.last_eaten
                                 ? `Last: ${formatDayMonth(item.last_eaten)}`

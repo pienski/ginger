@@ -1,3 +1,4 @@
+import type { Protein } from "../protein";
 import { pgTable, text, integer, timestamp, jsonb, boolean, date, unique, index } from "drizzle-orm/pg-core";
 import { createId } from "@paralleldrive/cuid2";
 import { relations } from "drizzle-orm";
@@ -98,6 +99,7 @@ export const recipes = pgTable("recipes", {
   servings: integer("servings").notNull(),
   // Months (1-12) in which it can be prepared; empty = all year, see lib/availability.ts
   available_months: jsonb("available_months").$type<number[]>().notNull().default([]),
+  main_protein: text("main_protein").$type<Protein>(), // null = none or not set, see lib/protein.ts
   ingredients: jsonb("ingredients").$type<Ingredient[]>().notNull(),
   use_ingredient_groups: boolean("use_ingredient_groups").notNull().default(false),
   directions: jsonb("directions").$type<string[]>().notNull(),

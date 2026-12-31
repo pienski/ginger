@@ -26,6 +26,7 @@ export async function loadSearchDocs(familyId: string): Promise<SearchDoc[]> {
       tags: recipes.tags,
       servings: recipes.servings,
       available_months: recipes.available_months,
+      main_protein: recipes.main_protein,
       // Names only: amounts and units are most of this column's size.
       ingredients: sql<string[]>`jsonb_path_query_array(${recipes.ingredients}, '$[*].name')`,
       directions: recipes.directions,
@@ -56,7 +57,7 @@ export async function getSearchDocsVersion(familyId: string): Promise<string> {
   const [row] = await db
     .select({
       version: sql<string>`md5(${familyId}::text || coalesce(string_agg(
-        concat_ws('|', ${recipes.id}, ${recipes.updated_at}, ${recipes.photo_url}, ${families.name}, ${lastCookedBy(familyId)}),
+        concat_ws('|', ${recipes.id}, ${recipes.updated_at}, ${recipes.photo_url}, coalesce(${recipes.main_protein}, ''), ${families.name}, ${lastCookedBy(familyId)}),
         ',' order by ${recipes.id}), ''))`,
     })
     .from(recipes)

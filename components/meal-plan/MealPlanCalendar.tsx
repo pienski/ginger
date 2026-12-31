@@ -7,6 +7,7 @@ import { Ban, ChevronLeft, ChevronRight, Copy, Pencil, Plus, X, Utensils } from 
 import { addWeeks, getWeekDates, getWeekStart, getTodayISO } from "@/lib/dates";
 import { cn, getTagStyles } from "@/lib/utils";
 import type { PlannedMeal, WeekPlan } from "@/lib/actions/meal-plan";
+import type { ProteinsByTag } from "@/lib/protein";
 import RecipePickerModal, {
   type PickerItem,
   NO_MEAL_ID,
@@ -18,6 +19,7 @@ interface MealPlanCalendarProps {
   weekProvided: boolean; // whether ?week= was in the URL
   categories: string[];
   plan: WeekPlan;
+  proteinsByTag: ProteinsByTag;
 }
 
 interface PickerState {
@@ -33,6 +35,7 @@ export default function MealPlanCalendar({
   weekProvided,
   categories,
   plan: initialPlan,
+  proteinsByTag,
 }: MealPlanCalendarProps) {
   const router = useRouter();
   const [plan, setPlan] = useState<WeekPlan>(initialPlan);
@@ -97,6 +100,7 @@ export default function MealPlanCalendar({
               photo_url: meal.photo_url,
               photo_position: meal.photo_position,
               tags: [],
+              main_protein: null,
               last_eaten: null,
             },
     });
@@ -301,6 +305,7 @@ export default function MealPlanCalendar({
           category={picker.category}
           presetRecipe={picker.presetRecipe}
           initialServings={plan[slotKey(picker.date, picker.category)]?.servings ?? 2}
+          proteinsByTag={proteinsByTag}
           occupied={occupiedFor(picker.category)}
           onClose={() => setPicker(null)}
           onConfirm={(recipe, dates, servings) =>
