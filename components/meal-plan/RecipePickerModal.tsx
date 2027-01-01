@@ -38,12 +38,19 @@ export const NO_MEAL_ITEM: PickerItem = {
   last_eaten: null,
 };
 
+// Focus the search box when it appears, but not on touch screens: the on-screen
+// keyboard would cover the suggestions.
+const focusWithMouse = (input: HTMLInputElement | null) => {
+  if (input && window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus();
+};
+
 interface RecipePickerModalProps {
   weekDays: WeekDay[];
   initialDate: string; // the clicked cell's day (pre-selected)
   category: string;
   presetRecipe?: PickerItem | null; // "Repeat" mode: recipe already chosen
   initialServings?: number; // servings to pre-fill the stepper with (default 2)
+  initialCustomText?: string; // the cell's current custom meal, to edit
   proteinsByTag: ProteinsByTag;
   occupied: Record<string, string>; // date -> existing recipe title for this category
   onClose: () => void;
@@ -56,6 +63,7 @@ export default function RecipePickerModal({
   category,
   presetRecipe = null,
   initialServings = 2,
+  initialCustomText = "",
   proteinsByTag,
   occupied,
   onClose,
@@ -72,7 +80,7 @@ export default function RecipePickerModal({
   const [debounced, setDebounced] = useState("");
   const [items, setItems] = useState<PickerItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [customMealText, setCustomMealText] = useState("");
+  const [customMealText, setCustomMealText] = useState(initialCustomText);
 
   const inDayStep = selectedRecipe !== null;
   const isNoMeal = selectedRecipe?.id === NO_MEAL_ID;
@@ -340,7 +348,7 @@ export default function RecipePickerModal({
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
-                  autoFocus
+                  ref={focusWithMouse}
                   autoComplete="off"
                   enterKeyHint="search"
                   aria-label="Search recipes"

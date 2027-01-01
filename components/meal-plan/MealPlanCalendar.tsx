@@ -83,6 +83,13 @@ export default function MealPlanCalendar({
     return map;
   };
 
+  // Text of a custom meal; empty for recipes, skipped meals and empty cells.
+  const customTextFor = (date: string, category: string): string => {
+    const meal = plan[slotKey(date, category)];
+    if (!meal || meal.recipe_id !== null || meal.title === "No meal") return "";
+    return meal.title ?? "";
+  };
+
   const openPick = (date: string, category: string) => setPicker({ date, category });
 
   // "Repeat" a filled cell: open the picker with its recipe preset, day-step first.
@@ -308,6 +315,7 @@ export default function MealPlanCalendar({
           category={picker.category}
           presetRecipe={picker.presetRecipe}
           initialServings={plan[slotKey(picker.date, picker.category)]?.servings ?? 2}
+          initialCustomText={customTextFor(picker.date, picker.category)}
           proteinsByTag={proteinsByTag}
           occupied={occupiedFor(picker.category)}
           onClose={() => setPicker(null)}
@@ -450,7 +458,8 @@ function Cell({
   return (
     <div className="group relative flex items-center gap-2 min-h-[3.5rem] w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1.5 hover:border-gray-300 dark:hover:border-zinc-700 hover:shadow-sm transition-all">
       <Link
-        href={`/recipes/${meal.recipe_id}`}
+        // The date lets the recipe page link back to this week.
+        href={`/recipes/${meal.recipe_id}?plan=${meal.date}`}
         className="flex items-center gap-2 flex-1 min-w-0"
       >
         <div className="w-11 h-11 shrink-0 rounded-md overflow-hidden bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center">

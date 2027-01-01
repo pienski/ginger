@@ -37,18 +37,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await getServerSession(authOptions);
+
   return (
     <html
       lang="en"
       className="h-full antialiased"
     >
       <body className={`${geistSans.variable} ${geistMono.variable} ${kalam.variable} min-h-full flex flex-col bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-gray-100 transition-colors duration-300`}>
-        <Providers>
+        <Providers session={session}>
           <Header />
           <main className="flex-1">{children}</main>
         </Providers>

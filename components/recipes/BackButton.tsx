@@ -1,16 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { loadRecipeListState, buildRecipeQueryString } from "@/lib/recipe-session";
 
 interface BackButtonProps {
+  planDate?: string; // set when the recipe was opened from the meal plan
   fallbackHref?: string;
   label?: string;
   className?: string;
 }
 
 export default function BackButton({
+  planDate,
   fallbackHref = "/recipes",
   label = "Back to recipes",
   className = "inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors mb-6 cursor-pointer",
@@ -41,6 +44,14 @@ export default function BackButton({
       router.push(target);
     }
   };
+
+  if (planDate) {
+    return (
+      <Link href={`/plan?week=${planDate}`} className={className}>
+        <ArrowLeft className="w-4 h-4" /> Back to plan
+      </Link>
+    );
+  }
 
   return (
     <a

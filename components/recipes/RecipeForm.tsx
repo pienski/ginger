@@ -1259,7 +1259,8 @@ export default function RecipeForm({
 
       if (isEditing) {
         updateRecipeInSession(data);
-        router.replace(`/recipes/${data.id}`);
+        // Keep ?plan=, so the recipe still links back to the meal plan.
+        router.replace(`/recipes/${data.id}${window.location.search}`);
         router.refresh();
         return;
       }

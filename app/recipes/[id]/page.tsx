@@ -16,7 +16,7 @@ import ProteinBadge from "@/components/recipes/ProteinBadge";
 import RecipePhoto from "@/components/recipes/RecipePhoto";
 import { recipeToMarkdown } from "@/lib/markdown/recipe";
 import { getTagStyles, cn } from "@/lib/utils";
-import { formatTimeAgo, formatFullDate } from "@/lib/dates";
+import { formatTimeAgo, formatFullDate, isISODate } from "@/lib/dates";
 import { availabilityStatus, currentMonth, formatMonths, isAvailableIn } from "@/lib/availability";
 import ReactMarkdown from "react-markdown";
 import { Pencil, StickyNote, ExternalLink } from "lucide-react";
@@ -51,14 +51,17 @@ interface RecipeDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<{ plan?: string | string[] }>; // planned date, when opened from /plan
 }
 
-export default async function RecipeDetailPage({ params }: RecipeDetailPageProps) {
+export default async function RecipeDetailPage({ params, searchParams }: RecipeDetailPageProps) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
   const { id } = await params;
-  
+  const { plan } = await searchParams;
+  const planDate = isISODate(plan) ? plan : undefined;
+
   const recipe = await getReadableRecipe(id);
 
   if (!recipe) {
@@ -78,7 +81,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <BackButton />
+      <BackButton planDate={planDate} />
 
       <div className="flex flex-col md:flex-row gap-6 mb-8">
         {/* Left column: Photo */}
@@ -147,7 +150,7 @@ export default async function RecipeDetailPage({ params }: RecipeDetailPageProps
             <div className="flex flex-wrap items-center gap-3">
               {isEditable && (
                 <Link
-                  href={`/recipes/${recipe.id}/edit`}
+                  href={`/recipes/${recipe.id}/edit${planDate ? `?plan=${planDate}` : ""}`}
                   className="flex items-center gap-2 bg-blue-600 dark:bg-blue-700 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors shadow-sm"
                 >
                   <Pencil className="w-3.5 h-3.5" /> Edit

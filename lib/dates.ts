@@ -23,6 +23,11 @@ function parseLocal(s: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Whether a value (e.g. a URL parameter) looks like a 'YYYY-MM-DD' date. */
+export function isISODate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 /** Monday (ISO week start) of the week containing `d`, as 'YYYY-MM-DD'. */
 export function getWeekStart(d: Date = new Date()): string {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); // strip time, local

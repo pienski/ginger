@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getWeekPlan } from "@/lib/actions/meal-plan";
 import { getProteinsByTag } from "@/lib/actions/recipes";
-import { getWeekStart } from "@/lib/dates";
+import { getWeekStart, isISODate } from "@/lib/dates";
 import MealPlanCalendar from "@/components/meal-plan/MealPlanCalendar";
 import type { Metadata } from "next";
 
@@ -12,8 +12,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface PlanPageProps {
   searchParams: Promise<{ week?: string }>;
@@ -24,7 +22,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
   if (!session) redirect("/login");
 
   const { week } = await searchParams;
-  const weekProvided = !!(week && DATE_RE.test(week));
+  const weekProvided = isISODate(week);
   // Normalize any provided date to its Monday; otherwise default to the current
   // week (server clock — the client re-aligns on mount if its week differs).
   const weekStart = weekProvided
