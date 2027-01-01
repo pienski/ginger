@@ -67,6 +67,7 @@ Hosting your own instance of Ginger is straightforward, especially with Vercel a
 4.  **Configure Environment Variables**:
     Add the following in the Vercel project settings:
     - `DEEPSEEK_API_KEY`: Your DeepSeek API key.
+    - `DEEPSEEK_MODEL`: Optional. The DeepSeek model used for recipe parsing (default: `deepseek-flash`).
     - `CATEGORIES`: A comma-separated list of tags to be prioritized as categories (e.g., `Breakfast,Dinner,Dessert`). These will always appear first in filters and suggestions.
     - `NEXTAUTH_SECRET`: The secret you generated.
     - `NEXTAUTH_URL`: Your production URL (e.g., `https://your-app.vercel.app`).

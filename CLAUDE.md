@@ -10,7 +10,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 - **UI:** React + Tailwind CSS
 - **Database:** Postgres via [Neon](https://neon.tech/) with [Drizzle ORM](https://orm.drizzle.team/)
 - **Hosting:** Vercel (free tier)
-- **LLM:** DeepSeek (`deepseek-v4-flash`) via Vercel AI SDK
+- **LLM:** DeepSeek (`DEEPSEEK_MODEL`, default `deepseek-flash`) via Vercel AI SDK
 - **Auth:** NextAuth.js with credentials provider (email/password with bcrypt; users stored in Postgres)
 - **Photos:** Vercel Blob
 

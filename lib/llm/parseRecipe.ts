@@ -86,9 +86,12 @@ const recipeSchema = z.object({
     .describe("The original URL if found in the text"),
 });
 
+// "deepseek-flash" always points to the latest Flash version.
+const MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
+
 export async function parseRecipe(text: string) {
   const { object } = await generateObject({
-    model: deepseek("deepseek-v4-flash"),
+    model: deepseek(MODEL),
     schema: recipeSchema,
     system:
       "You are an expert chef and recipe editor. Extract a structured recipe from the provided text. " +
