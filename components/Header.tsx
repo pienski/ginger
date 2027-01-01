@@ -84,14 +84,14 @@ export function Header() {
       {/* Mobile Navigation Dropdown */}
       <div className={cn(
         "md:hidden overflow-hidden transition-all duration-300 ease-in-out border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900",
-        isMenuOpen ? "max-h-64 opacity-100" : "max-h-0 opacity-0"
+        isMenuOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
       )}>
-        <nav className="flex flex-col p-4 gap-4">
+        <nav className="flex flex-col px-4 py-2">
           {navLinks.map((link) => (
             <Link 
               key={link.href}
               href={link.href} 
-              className="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+              className="py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
               onClick={() => {
                 setIsMenuOpen(false);
                 if (link.href === "/recipes") {
@@ -104,7 +104,7 @@ export function Header() {
           ))}
           <Link
             href="/settings"
-            className="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+            className="py-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
             onClick={() => setIsMenuOpen(false)}
           >
             Settings

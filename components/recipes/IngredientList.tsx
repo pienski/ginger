@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { Users } from "lucide-react";
 import { Ingredient } from "@/lib/db/schema";
 import { formatAmount, formatMetricAmount, getPluralizedUnit } from "@/lib/utils";
 
@@ -46,25 +47,28 @@ export default function IngredientList({
 
   return (
     <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl p-6 shadow-sm">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center gap-3 mb-6">
         <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Ingredients</h3>
-        <div className="flex items-center gap-2 border border-gray-100 dark:border-zinc-800 rounded-lg p-1 bg-gray-50/50 dark:bg-zinc-800/50">
+        <div className="flex items-center gap-1 md:gap-2 border border-gray-100 dark:border-zinc-800 rounded-lg p-1 bg-gray-50/50 dark:bg-zinc-800/50">
           <button
             onClick={() => setSelectedServings(Math.max(1, selectedServings - 1))}
-            className="w-8 h-8 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
+            aria-label="Fewer servings"
+            className="w-10 h-10 md:w-8 md:h-8 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
           >
             -
           </button>
-          <span className="w-10 text-center text-sm font-bold text-gray-900 dark:text-gray-100">
+          <span className="w-8 md:w-10 text-center text-base md:text-sm font-bold text-gray-900 dark:text-gray-100">
             {selectedServings}
           </span>
           <button
             onClick={() => setSelectedServings(selectedServings + 1)}
-            className="w-8 h-8 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
+            aria-label="More servings"
+            className="w-10 h-10 md:w-8 md:h-8 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
           >
             +
           </button>
-          <span className="text-xs text-gray-400 dark:text-gray-500 pr-2 font-medium uppercase tracking-tight">servings</span>
+          <Users className="md:hidden w-4 h-4 mr-2 text-gray-400 dark:text-gray-500" aria-hidden="true" />
+          <span className="sr-only md:not-sr-only md:pr-2 text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-tight">servings</span>
         </div>
       </div>
 
@@ -72,7 +76,7 @@ export default function IngredientList({
         <div className="space-y-6">
           {Object.entries(groupedIngredients).map(([groupName, groupItems]) => (
             <div key={groupName} className="space-y-3">
-              <h4 className="font-bold text-gray-400 dark:text-gray-500 text-[11px] uppercase tracking-wider border-b border-gray-50 dark:border-zinc-800/50 pb-1">
+              <h4 className="font-bold text-gray-400 dark:text-gray-500 text-xs md:text-[11px] uppercase tracking-wider border-b border-gray-50 dark:border-zinc-800/50 pb-1">
                 {groupName}
               </h4>
               <ul className="space-y-3">

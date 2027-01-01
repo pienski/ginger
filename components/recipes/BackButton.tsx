@@ -16,7 +16,7 @@ export default function BackButton({
   planDate,
   fallbackHref = "/recipes",
   label = "Back to recipes",
-  className = "inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors mb-6 cursor-pointer",
+  className = "inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors py-2 -mt-2 mb-4 cursor-pointer",
 }: BackButtonProps) {
   const router = useRouter();
 

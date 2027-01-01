@@ -45,7 +45,7 @@ function ToolbarButton({
       title={label}
       aria-label={label}
       className={cn(
-        "p-2 rounded-md transition-colors disabled:opacity-40",
+        "p-3 md:p-2 rounded-md transition-colors disabled:opacity-40",
         active
           ? "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
           : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
@@ -146,11 +146,11 @@ export default function NoteEditor({
   return (
     <div className="flex flex-col flex-1 min-w-0">
       {/* Header: back (mobile) + title + actions */}
-      <div className="flex items-center gap-2 p-3 border-b border-gray-100 dark:border-zinc-800">
+      <div className="flex flex-wrap md:flex-nowrap items-center gap-2 p-3 border-b border-gray-100 dark:border-zinc-800">
         <button
           onClick={onBack}
           aria-label="Back to notes"
-          className="md:hidden p-2 -ml-1 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
+          className="md:hidden p-2.5 -ml-1 mr-auto rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
         >
           <ChevronLeft size={20} />
         </button>
@@ -159,12 +159,12 @@ export default function NoteEditor({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Untitled"
-          className="flex-1 min-w-0 text-lg font-semibold bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus:outline-none"
+          className="order-last md:order-none w-full md:w-auto md:flex-1 min-w-0 px-1 md:px-0 text-ellipsis text-lg font-semibold bg-transparent text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 focus:outline-none"
         />
         <button
           onClick={handleSave}
           disabled={!isDirty || saving}
-          className="bg-blue-600 dark:bg-blue-700 text-white px-4 py-1.5 rounded-md text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-40 transition-colors whitespace-nowrap"
+          className="bg-blue-600 dark:bg-blue-700 text-white px-4 py-2.5 md:py-1.5 rounded-md text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-40 transition-colors whitespace-nowrap"
         >
           {saving ? "Saving…" : "Save"}
         </button>
@@ -173,14 +173,14 @@ export default function NoteEditor({
           disabled={saving}
           aria-label="Delete note"
           title="Delete note"
-          className="p-2 rounded-md text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition-colors"
+          className="p-3 md:p-2 rounded-md text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-zinc-800 disabled:opacity-40 transition-colors"
         >
           <Trash2 size={18} />
         </button>
       </div>
 
       {/* Formatting toolbar */}
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-gray-100 dark:border-zinc-800 flex-wrap">
+      <div className="flex items-center gap-1 px-2 py-1 md:py-1.5 border-b border-gray-100 dark:border-zinc-800 flex-wrap">
         <ToolbarButton
           onClick={() => editor?.chain().focus().toggleBold().run()}
           active={editor?.isActive("bold")}

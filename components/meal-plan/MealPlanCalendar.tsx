@@ -8,6 +8,7 @@ import { addWeeks, getWeekDates, getWeekStart, getTodayISO } from "@/lib/dates";
 import { cn, getTagStyles } from "@/lib/utils";
 import type { PlannedMeal, WeekPlan } from "@/lib/actions/meal-plan";
 import type { ProteinsByTag } from "@/lib/protein";
+import { FullTitle, useFullTitle } from "@/components/FullTitle";
 import RecipePhoto from "@/components/recipes/RecipePhoto";
 import RecipePickerModal, {
   type PickerItem,
@@ -292,8 +293,16 @@ export default function MealPlanCalendar({
             <div className="flex flex-col gap-3">
               {categories.map((category) => (
                 <div key={category}>
-                  <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  <div className="flex items-center justify-between mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
                     {category}
+                    {plan[slotKey(day.date, category)] && (
+                      <MealActions
+                        className="-my-1 -mr-2"
+                        onPick={() => openPick(day.date, category)}
+                        onRepeat={() => openRepeat(day.date, category)}
+                        onRemove={() => removeRecipe(day.date, category)}
+                      />
+                    )}
                   </div>
                   <Cell
                     meal={plan[slotKey(day.date, category)]}
@@ -384,6 +393,8 @@ function Cell({
   onRepeat: () => void;
   onRemove: () => void;
 }) {
+  const { titleRef, hover, isShown } = useFullTitle<HTMLSpanElement>();
+
   if (!meal) {
     return (
       <button
@@ -396,11 +407,24 @@ function Cell({
     );
   }
 
+  // On phones the buttons are next to the category name, see the per-day cards.
+  const actions = (
+    <MealActions
+      className="hidden md:flex self-start opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+      onPick={onPick}
+      onRepeat={onRepeat}
+      onRemove={onRemove}
+    />
+  );
+
+  const fullTitle = isShown && <FullTitle>{meal.title}</FullTitle>;
+
   // Deliberate "No meal" slot — subtle, muted, not a link to a recipe.
   if (meal.recipe_id === null) {
     const isCustom = meal.title && meal.title !== "No meal";
     return (
       <div
+        {...hover}
         className={cn(
           "group relative flex items-center gap-2 min-h-[3.5rem] w-full rounded-lg p-1.5 transition-colors",
           isCustom
@@ -408,6 +432,7 @@ function Cell({
             : "border border-dashed border-gray-200 dark:border-zinc-800 bg-gray-50/60 dark:bg-zinc-900/40"
         )}
       >
+        {fullTitle}
         <div
           className={cn(
             "flex items-center gap-2 flex-1 min-w-0 pl-1.5",
@@ -420,43 +445,26 @@ function Cell({
             <Ban className="w-3.5 h-3.5 shrink-0" />
           )}
           <span
+            ref={titleRef}
             className={cn(
-              "text-xs line-clamp-2",
+              "text-sm md:text-xs line-clamp-2",
               isCustom ? "font-medium" : "italic"
             )}
           >
             {meal.title || "No meal"}
           </span>
         </div>
-        <div className="flex items-center gap-0.5 shrink-0 self-start opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
-          <button
-            onClick={onRepeat}
-            title="Repeat on other days"
-            className="p-1 rounded-md text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <Copy className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onPick}
-            title="Choose a meal"
-            className="p-1 rounded-md text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onRemove}
-            title="Clear"
-            className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        {actions}
       </div>
     );
   }
 
   return (
-    <div className="group relative flex items-center gap-2 min-h-[3.5rem] w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1.5 hover:border-gray-300 dark:hover:border-zinc-700 hover:shadow-sm transition-all">
+    <div
+      {...hover}
+      className="group relative flex items-center gap-2 min-h-[3.5rem] w-full rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1.5 hover:border-gray-300 dark:hover:border-zinc-700 hover:shadow-sm transition-all"
+    >
+      {fullTitle}
       <Link
         // The date lets the recipe page link back to this week.
         href={`/recipes/${meal.recipe_id}?plan=${meal.date}`}
@@ -466,37 +474,56 @@ function Cell({
           <RecipePhoto recipe={{ ...meal, id: meal.recipe_id! }} />
         </div>
         <div className="min-w-0 flex-1">
-          <span className="block text-xs font-medium leading-snug line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+          <span
+            ref={titleRef}
+            className="text-sm md:text-xs font-medium leading-snug line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+          >
             {meal.title}
           </span>
-          <span className="block text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">
+          <span className="block text-xs md:text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">
             {meal.servings} {meal.servings === 1 ? "serving" : "servings"}
           </span>
         </div>
       </Link>
-      <div className="flex items-center gap-0.5 shrink-0 self-start opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+      {actions}
+    </div>
+  );
+}
+
+// Repeat, change and remove buttons of a planned meal.
+function MealActions({
+  onPick,
+  onRepeat,
+  onRemove,
+  className,
+}: {
+  onPick: () => void;
+  onRepeat: () => void;
+  onRemove: () => void;
+  className?: string;
+}) {
+  const buttons = [
+    { label: "Repeat on other days", Icon: Copy, onClick: onRepeat, hover: "hover:text-blue-600" },
+    { label: "Change", Icon: Pencil, onClick: onPick, hover: "hover:text-blue-600" },
+    { label: "Remove", Icon: X, onClick: onRemove, hover: "hover:text-red-600" },
+  ];
+
+  return (
+    <div className={cn("flex items-center gap-0.5 shrink-0", className)}>
+      {buttons.map(({ label, Icon, onClick, hover }) => (
         <button
-          onClick={onRepeat}
-          title="Repeat on other days"
-          className="p-1 rounded-md text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
+          key={label}
+          onClick={onClick}
+          title={label}
+          aria-label={label}
+          className={cn(
+            "flex items-center justify-center w-11 h-10 md:w-[22px] md:h-[22px] rounded-md text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors",
+            hover,
+          )}
         >
-          <Copy className="w-3.5 h-3.5" />
+          <Icon className="w-[18px] h-[18px] md:w-3.5 md:h-3.5" />
         </button>
-        <button
-          onClick={onPick}
-          title="Change"
-          className="p-1 rounded-md text-gray-400 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={onRemove}
-          title="Remove"
-          className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      ))}
     </div>
   );
 }

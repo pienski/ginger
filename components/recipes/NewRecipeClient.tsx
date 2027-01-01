@@ -115,18 +115,18 @@ export default function NewRecipeClient({ existingTags }: NewRecipeClientProps) 
           )}
           
           <textarea
-            className="w-full h-96 border dark:border-zinc-800 rounded-lg p-4 font-mono text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+            className="w-full h-72 md:h-96 border dark:border-zinc-800 rounded-lg p-4 font-mono text-base md:text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
             placeholder="Paste your recipe text here..."
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             disabled={isParsing}
           />
           
-          <div className="flex gap-4">
+          <div className="flex flex-col md:flex-row gap-3 md:gap-4">
             <button
               onClick={handleParse}
               disabled={isParsing || !importText.trim()}
-              className="flex-grow bg-blue-600 dark:bg-blue-700 text-white px-8 py-4 rounded-md font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+              className="flex-grow bg-blue-600 dark:bg-blue-700 text-white px-8 py-3 md:py-4 rounded-md font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
             >
               {isParsing ? (
                 <>
@@ -143,7 +143,7 @@ export default function NewRecipeClient({ existingTags }: NewRecipeClientProps) 
             <button
               onClick={handleCancelImport}
               disabled={isParsing}
-              className="px-8 py-4 border dark:border-zinc-800 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-800 text-gray-700 dark:text-gray-300 transition-colors"
+              className="px-8 py-3 md:py-4 border dark:border-zinc-800 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-800 text-gray-700 dark:text-gray-300 transition-colors"
             >
               Cancel & Use Manual Form
             </button>
@@ -155,7 +155,7 @@ export default function NewRecipeClient({ existingTags }: NewRecipeClientProps) 
 
   return (
     <div>
-      <div className="max-w-4xl mx-auto mb-8 flex justify-between items-end">
+      <div className="max-w-4xl mx-auto mb-8 flex flex-col md:flex-row md:justify-between items-start md:items-end gap-2">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
             {parsedData ? "Review Parsed Recipe" : "Add New Recipe"}
@@ -169,7 +169,7 @@ export default function NewRecipeClient({ existingTags }: NewRecipeClientProps) 
         {!parsedData && (
           <button 
             onClick={() => setMode("import")}
-            className="text-blue-600 dark:text-blue-400 font-medium hover:underline flex items-center gap-1 mb-1"
+            className="text-blue-600 dark:text-blue-400 font-medium hover:underline flex items-center gap-1 py-2 md:py-0 md:mb-1 whitespace-nowrap"
           >
             <Sparkles size={16} />
             Use AI Import instead

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { getTagStyles, cn } from "@/lib/utils";
@@ -5,6 +7,7 @@ import { formatTimeAgo, formatFullDate } from "@/lib/dates";
 import { currentMonth } from "@/lib/availability";
 
 import type { RecipeCardData } from "@/lib/search/types";
+import { FullTitle, useFullTitle } from "@/components/FullTitle";
 import AvailabilityTab from "./AvailabilityTab";
 import ProteinBadge from "./ProteinBadge";
 import RecipePhoto from "./RecipePhoto";
@@ -15,6 +18,8 @@ interface RecipeCardProps {
 }
 
 export default function RecipeCard({ recipe }: RecipeCardProps) {
+  const { titleRef, hover, isShown } = useFullTitle<HTMLHeadingElement>();
+
   return (
     <Link
       href={`/recipes/${recipe.id}`}
@@ -31,9 +36,15 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         <AvailabilityTab months={recipe.available_months} currentMonth={currentMonth()} />
       </div>
       <div className="p-5 flex flex-col flex-grow">
-        <h2 className="text-xl font-bold mb-3 line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
-          {recipe.match ? <Highlight segments={recipe.match.title} /> : recipe.title}
-        </h2>
+        <div {...hover} className="relative mb-3">
+          {isShown && <FullTitle>{recipe.title}</FullTitle>}
+          <h2
+            ref={titleRef}
+            className="text-xl font-bold line-clamp-2 text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight"
+          >
+            {recipe.match ? <Highlight segments={recipe.match.title} /> : recipe.title}
+          </h2>
+        </div>
         
         {(recipe.tags.length > 0 || recipe.main_protein) && (
           <div className="flex flex-wrap items-center gap-1.5 mb-5">

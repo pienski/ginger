@@ -31,7 +31,7 @@ export default function MonthStrip({ months, currentMonth, className }: MonthStr
             />
             <span
               className={cn(
-                "flex h-4 w-4 items-center justify-center rounded-full text-[10px] leading-none",
+                "flex h-5 w-5 md:h-4 md:w-4 items-center justify-center rounded-full text-xs md:text-[10px] leading-none",
                 isCurrent
                   ? "bg-gray-900 dark:bg-gray-100 font-bold text-white dark:text-gray-900"
                   : "font-medium text-gray-400 dark:text-gray-500",

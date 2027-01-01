@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Ban, Check, Loader2, Search, X, Utensils } from "lucide-react";
 import { cn, getTagStyles } from "@/lib/utils";
 import { formatDayMonth, getTodayISO, monthOf, type WeekDay } from "@/lib/dates";
@@ -167,6 +167,8 @@ export default function RecipePickerModal({
       prev.includes(date) ? prev.filter((d) => d !== date) : [...prev, date],
     );
 
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const initialDay = weekDays.find((d) => d.date === initialDate);
   const allSelected = selectedDates.length === weekDays.length;
   const toggleAll = () =>
     setSelectedDates(allSelected ? [initialDate] : weekDays.map((d) => d.date));
@@ -185,24 +187,27 @@ export default function RecipePickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-start md:items-center justify-center md:p-4 bg-black/50 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 animate-in zoom-in-95 duration-200"
+        className="w-full h-dvh md:h-auto md:max-w-lg md:max-h-[85vh] flex flex-col bg-white dark:bg-zinc-900 md:rounded-2xl shadow-2xl md:border border-gray-100 dark:border-zinc-800 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-zinc-800">
+        <div className="flex items-center justify-between px-4 py-2 md:py-4 border-b border-gray-100 dark:border-zinc-800">
           <div className="min-w-0">
             <h2 className="text-lg font-bold">
-              {inDayStep ? "Add to which days?" : `Choose for ${category}`}
+              {inDayStep ? "Add to which days?" : "Choose a meal"}
             </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{category}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+              {category}
+              {!inDayStep && initialDay && ` · ${initialDay.dayName} ${initialDay.label}`}
+            </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500"
+            className="p-3 -mr-2 md:p-2 md:mr-0 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -212,7 +217,7 @@ export default function RecipePickerModal({
         {inDayStep ? (
           /* ---- Step 2: choose which days ---- */
           <>
-            <div className="p-4 flex flex-col gap-4 overflow-y-auto">
+            <div className="p-4 flex flex-col gap-4 overflow-y-auto overscroll-contain">
               {/* Chosen recipe */}
               <div className="flex items-center gap-3 p-2 rounded-xl bg-gray-50 dark:bg-zinc-800/50">
                 <div className="w-12 h-12 shrink-0 rounded-lg overflow-hidden bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
@@ -226,10 +231,10 @@ export default function RecipePickerModal({
                     <RecipePhoto recipe={selectedRecipe!} />
                   )}
                 </div>
-                <p className="font-medium line-clamp-1 flex-1 min-w-0">{selectedRecipe!.title}</p>
+                <p className="font-medium line-clamp-2 md:line-clamp-1 flex-1 min-w-0">{selectedRecipe!.title}</p>
                 <button
                   onClick={() => setSelectedRecipe(null)}
-                  className="flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
+                  className="flex items-center gap-1 py-3 md:py-0 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Change
                 </button>
@@ -245,7 +250,7 @@ export default function RecipePickerModal({
                     <button
                       type="button"
                       onClick={() => setServings((s) => Math.max(1, s - 1))}
-                      className="w-7 h-7 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
+                      className="w-10 h-10 md:w-7 md:h-7 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
                       aria-label="Fewer servings"
                     >
                       −
@@ -256,7 +261,7 @@ export default function RecipePickerModal({
                     <button
                       type="button"
                       onClick={() => setServings((s) => s + 1)}
-                      className="w-7 h-7 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
+                      className="w-10 h-10 md:w-7 md:h-7 flex items-center justify-center hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors text-gray-500 dark:text-gray-400"
                       aria-label="More servings"
                     >
                       +
@@ -273,7 +278,7 @@ export default function RecipePickerModal({
                   </span>
                   <button
                     onClick={toggleAll}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                    className="py-3 -my-3 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
                     {allSelected ? "Just this day" : "Whole week"}
                   </button>
@@ -294,8 +299,8 @@ export default function RecipePickerModal({
                             : "border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-zinc-700",
                         )}
                       >
-                        <span className="text-[11px] font-semibold">{d.dayName}</span>
-                        <span className="text-[10px] text-gray-400">{d.label}</span>
+                        <span className="text-xs md:text-[11px] font-semibold">{d.dayName}</span>
+                        <span className="text-xs md:text-[10px] text-gray-400">{d.label}</span>
                         {isOccupied && (
                           <span
                             className={cn(
@@ -309,7 +314,7 @@ export default function RecipePickerModal({
                   })}
                 </div>
                 {replacing.length > 0 && (
-                  <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-400">
+                  <p className="mt-2 text-xs md:text-[11px] text-amber-600 dark:text-amber-400">
                     Replaces existing meals on {replacing.map((d) => d.dayName).join(", ")}.
                   </p>
                 )}
@@ -341,9 +346,14 @@ export default function RecipePickerModal({
           </>
         ) : (
           /* ---- Step 1: choose a recipe ---- */
-          <>
+          // On phones everything below the search box scrolls, to leave room for the recipes.
+          <div
+            ref={scrollerRef}
+            onTouchMove={() => (document.activeElement as HTMLElement | null)?.blur()} // hides the keyboard
+            className="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain md:overflow-hidden"
+          >
             {/* Controls */}
-            <div className="p-4 flex flex-col gap-3 border-b border-gray-100 dark:border-zinc-800">
+            <div className="sticky top-0 z-10 shrink-0 px-4 py-3 md:pt-4 bg-white dark:bg-zinc-900">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
@@ -358,9 +368,15 @@ export default function RecipePickerModal({
                   onChange={(e) => {
                     warmSearchIndex();
                     setSearch(e.target.value);
+                    scrollerRef.current?.scrollTo({ top: 0 });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur(); // hides the phone keyboard
                   }}
                 />
               </div>
+            </div>
+            <div className="shrink-0 px-4 pb-3 md:pb-4 flex flex-col gap-3 border-b border-gray-100 dark:border-zinc-800">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
                   {debounced
@@ -371,7 +387,7 @@ export default function RecipePickerModal({
                 </span>
                 <button
                   onClick={() => setShowAll((v) => !v)}
-                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                  className="py-3 -my-3 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   {showAll ? `Filter to ${category}` : "Show all recipes"}
                 </button>
@@ -380,12 +396,13 @@ export default function RecipePickerModal({
                 options={proteinFilterOptions(proteinsByTag, showAll ? [] : [category])}
                 selected={proteins}
                 onChange={setProteins}
+                className="flex-nowrap md:flex-wrap overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none]"
               />
-              <div className="flex gap-2">
+              <div className={cn("flex gap-2", search && "hidden md:flex")}>
                 <input
                   type="text"
                   placeholder="Custom meal / Skip meal"
-                  className="flex-1 px-3 py-1.5 text-sm border border-gray-100 dark:border-zinc-800 rounded-lg bg-gray-50 dark:bg-zinc-800/50 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="flex-1 min-w-0 px-3 py-1.5 text-base md:text-sm border border-gray-100 dark:border-zinc-800 rounded-lg bg-gray-50 dark:bg-zinc-800/50 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   value={customMealText}
                   onChange={(e) => setCustomMealText(e.target.value)}
                   onKeyDown={(e) => {
@@ -404,7 +421,7 @@ export default function RecipePickerModal({
             </div>
 
             {/* List */}
-            <div className="flex-1 overflow-y-auto p-2">
+            <div className="md:flex-1 md:min-h-0 md:overflow-y-auto p-2">
               {loading ? (
                 <div className="flex items-center justify-center py-16 text-gray-400">
                   <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
@@ -443,7 +460,7 @@ export default function RecipePickerModal({
                                 <span
                                   key={tag}
                                   className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-medium border",
+                                    "px-2 py-0.5 rounded-full text-xs md:text-[10px] font-medium border",
                                     styles.bg,
                                     styles.text,
                                     styles.border,
@@ -454,20 +471,20 @@ export default function RecipePickerModal({
                                 </span>
                               );
                             })}
-                            <ProteinBadge protein={item.main_protein} className="text-[11px]" />
-                            <span className="text-[11px] italic text-gray-400">
+                            <ProteinBadge protein={item.main_protein} className="text-xs md:text-[11px]" />
+                            <span className="text-xs md:text-[11px] italic text-gray-400">
                               {item.last_eaten
                                 ? `Last: ${formatDayMonth(item.last_eaten)}`
                                 : "Never made"}
                             </span>
                             {item.available_months &&
                               !isAvailableIn(item.available_months, monthOf(initialDate)) && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400">
+                                <span className="px-2 py-0.5 rounded-full text-xs md:text-[10px] font-medium border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400">
                                   Out of season · {formatMonths(item.available_months)}
                                 </span>
                               )}
                           </div>
-                          {item.match && <MatchDetails match={item.match} className="mt-1 text-[11px]" />}
+                          {item.match && <MatchDetails match={item.match} className="mt-1 text-xs md:text-[11px]" />}
                         </div>
                       </button>
                     </li>
@@ -475,7 +492,7 @@ export default function RecipePickerModal({
                 </ul>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

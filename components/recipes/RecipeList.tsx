@@ -17,7 +17,7 @@ import {
   parseRecipeSearchParams,
   RESET_RECIPES_EVENT,
 } from "@/lib/recipe-session";
-import { CalendarDays, Loader2, Search, X, Users } from "lucide-react";
+import { CalendarDays, ChevronDown, Loader2, Search, SlidersHorizontal, X, Users } from "lucide-react";
 
 interface RecipeListProps {
   initialPage: RecipePage;
@@ -588,13 +588,17 @@ export default function RecipeList({
     setProteins([]);
   };
 
+  // On phones the filters are behind a button, which shows how many are on.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = selectedTags.length + proteins.length + Number(onlyOurs) + Number(availableNow);
+
   // Offered once a meal is picked, to keep the panel short.
   const showProteinFilter = proteins.length > 0 || selectedTags.some((t) => categories.includes(t));
 
   return (
     <div>
       <div className="flex flex-col md:flex-row gap-4 mb-4">
-        <div className="flex-grow relative">
+        <div className="flex-grow min-w-0 relative">
           {isUpdating ? (
             <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-500 animate-spin" />
           ) : (
@@ -608,7 +612,7 @@ export default function RecipeList({
             autoComplete="off"
             autoCapitalize="none"
             enterKeyHint="search"
-            placeholder="Search by name, ingredient or keyword…"
+            placeholder="Name, ingredient or keyword…"
             className="w-full pl-10 pr-10 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm"
             value={search}
             onFocus={warmSearchIndex}
@@ -629,16 +633,38 @@ export default function RecipeList({
                 searchInputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-full text-gray-400"
+              className="absolute right-1 md:right-3 top-1/2 -translate-y-1/2 p-3 md:p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-full text-gray-400"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+        <div className="flex flex-wrap md:flex-nowrap md:shrink-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            className={cn(
+              "md:hidden flex items-center gap-2 px-3.5 py-2.5 border rounded-xl font-medium transition-all shadow-sm",
+              filterCount > 0
+                ? "bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                : "bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-zinc-800",
+            )}
+          >
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            Filters
+            {filterCount > 0 && (
+              <span className="min-w-5 px-1.5 rounded-full bg-blue-600 text-white text-xs leading-5 text-center">
+                {filterCount}
+              </span>
+            )}
+            <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", filtersOpen && "rotate-180")} />
+          </button>
+
           <label
             className={cn(
-              "flex items-center gap-2 px-3.5 py-2.5 border rounded-xl text-sm font-medium transition-all shadow-sm cursor-pointer select-none whitespace-nowrap",
+              "order-last md:order-none items-center gap-2 px-3.5 py-2.5 border rounded-xl text-sm font-medium transition-all shadow-sm cursor-pointer select-none whitespace-nowrap",
+              filtersOpen ? "flex" : "hidden md:flex",
               onlyOurs
                 ? "bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
                 : "bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-zinc-800 hover:text-gray-900 dark:hover:text-gray-200"
@@ -657,7 +683,8 @@ export default function RecipeList({
 
           <label
             className={cn(
-              "flex items-center gap-2 px-3.5 py-2.5 border rounded-xl text-sm font-medium transition-all shadow-sm cursor-pointer select-none whitespace-nowrap",
+              "order-last md:order-none items-center gap-2 px-3.5 py-2.5 border rounded-xl text-sm font-medium transition-all shadow-sm cursor-pointer select-none whitespace-nowrap",
+              filtersOpen ? "flex" : "hidden md:flex",
               availableNow
                 ? "bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
                 : "bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-zinc-800 hover:text-gray-900 dark:hover:text-gray-200"
@@ -674,22 +701,31 @@ export default function RecipeList({
             <span>Available now</span>
           </label>
 
-          <select
-            className="px-4 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm cursor-pointer min-w-[160px] flex-1 sm:flex-initial"
-            value={sortBy}
-            onChange={(e) => applySort(debouncedSearch, e.target.value as SearchSort)}
-            aria-label="Sort recipes"
-          >
-            {isSearching && <option value="relevance">Best Match</option>}
-            <option value="recently_added">Recently Added</option>
-            <option value="recently_cooked">Recently Cooked</option>
-            <option value="alphabetical">Alphabetical</option>
-          </select>
+          <div className="relative min-w-[160px] flex-1 md:flex-none">
+            <select
+              className="w-full appearance-none pl-3.5 pr-8 md:pl-4 md:pr-10 py-2.5 border border-gray-100 dark:border-zinc-800 rounded-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm cursor-pointer"
+              value={sortBy}
+              onChange={(e) => applySort(debouncedSearch, e.target.value as SearchSort)}
+              aria-label="Sort recipes"
+            >
+              {isSearching && <option value="relevance">Best Match</option>}
+              <option value="recently_added">Recently Added</option>
+              <option value="recently_cooked">Recently Cooked</option>
+              <option value="alphabetical">Alphabetical</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          </div>
         </div>
       </div>
 
       {allTags.length > 0 && (
-        <div className={cn("flex flex-wrap gap-2", !showProteinFilter && "mb-8")}>
+        <div
+          className={cn(
+            "flex-wrap gap-2",
+            filtersOpen ? "flex" : "hidden md:flex",
+            !showProteinFilter && "mb-6 md:mb-8",
+          )}
+        >
           {allTags.map((tag) => {
             const isSelected = selectedTags.includes(tag);
             const styles = getTagStyles(tag);
@@ -698,7 +734,7 @@ export default function RecipeList({
                 key={tag}
                 onClick={() => toggleTag(tag)}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all font-sans",
+                  "min-h-9 md:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all font-sans",
                   isSelected
                     ? `${styles.bg} ${styles.text} ${styles.border} shadow-sm scale-105 dark:bg-opacity-20`
                     : "bg-gray-50 dark:bg-zinc-800/50 text-gray-500 dark:text-gray-400 border-gray-100 dark:border-zinc-800 hover:bg-white dark:hover:bg-zinc-800 hover:text-gray-900 dark:hover:text-gray-200"
@@ -711,7 +747,7 @@ export default function RecipeList({
           {(selectedTags.length > 0 || search || onlyOurs || availableNow || proteins.length > 0) && (
             <button
               onClick={clearFilters}
-              className="px-3 py-1.5 rounded-full text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+              className="min-h-9 md:min-h-0 px-3 py-1.5 rounded-full text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
             >
               Clear filters
             </button>
@@ -720,7 +756,7 @@ export default function RecipeList({
       )}
 
       {showProteinFilter && (
-        <div className="mt-3 mb-8">
+        <div className={cn("mt-3 mb-6 md:mb-8", !filtersOpen && "hidden md:block")}>
           <ProteinFilterChips
             options={proteinFilterOptions(proteinsByTag, selectedTags)}
             selected={proteins}

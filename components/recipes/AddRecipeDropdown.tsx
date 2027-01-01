@@ -1,20 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Plus, FileText, Keyboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function AddRecipeDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pointerType = useRef("");
+
+  // Touch screens have no "mouse leave": close on a tap anywhere else.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [isOpen]);
 
   return (
     <div 
+      ref={containerRef}
       className="relative"
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setIsOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setIsOpen(false)}
     >
       <button
+        type="button"
+        aria-expanded={isOpen}
+        onPointerDown={(e) => {
+          pointerType.current = e.pointerType;
+        }}
+        onClick={() => {
+          // With a mouse, hovering has opened it already.
+          if (pointerType.current !== "mouse") setIsOpen((open) => !open);
+          pointerType.current = "";
+        }}
         className={cn(
           "bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center gap-2",
           isOpen && "rounded-b-none"

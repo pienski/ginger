@@ -25,13 +25,14 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, AlertTriangle, X, Move } from "lucide-react";
+import { GripVertical, AlertTriangle, ChevronDown, X, Move, Trash2 } from "lucide-react";
 import {
   getTagStyles,
   cn,
   PREDEFINED_UNITS,
 } from "@/lib/utils";
 import type { Protein } from "@/lib/protein";
+import AutoGrowTextarea from "@/components/AutoGrowTextarea";
 import AvailabilityPicker from "./AvailabilityPicker";
 import { ProteinPicker } from "./ProteinChips";
 import RecipeCreatedCelebration from "./RecipeCreatedCelebration";
@@ -157,10 +158,11 @@ function PhotoRepositioner({
           type="button"
           onClick={onRemove}
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity z-10"
+          className="absolute top-2 right-2 md:top-1 md:right-1 bg-red-500 text-white p-2.5 md:p-1 rounded-full [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10"
           title="Remove photo"
+          aria-label="Remove photo"
         >
-          <X size={12} />
+          <X className="w-5 h-5 md:w-3 md:h-3" />
         </button>
       </div>
 
@@ -217,7 +219,8 @@ function IngredientRow({
     >
       <button
         type="button"
-        className="mt-2 p-1 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300 shrink-0"
+        className="touch-none mt-0.5 md:mt-2 px-1 py-2.5 md:p-1 -ml-1 md:ml-0 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300 shrink-0"
+        aria-label="Move ingredient"
         {...dragHandleProps}
         {...dragHandleListeners}
       >
@@ -261,14 +264,17 @@ function IngredientRow({
               value={ingredient.metric_amount || ""}
               onChange={(e) => onUpdate?.("metric_amount", e.target.value)}
             />
-            <select
-              className="border dark:border-zinc-800 rounded-md px-1 py-2 bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
-              value={ingredient.metric_unit || "g"}
-              onChange={(e) => onUpdate?.("metric_unit", e.target.value)}
-            >
-              <option value="g">g</option>
-              <option value="ml">ml</option>
-            </select>
+            <div className="relative self-stretch">
+              <select
+                className="h-full appearance-none border dark:border-zinc-800 rounded-md pl-3 pr-7 py-2 bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 text-base md:text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+                value={ingredient.metric_unit || "g"}
+                onChange={(e) => onUpdate?.("metric_unit", e.target.value)}
+              >
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+            </div>
           </div>
         </div>
         
@@ -284,7 +290,8 @@ function IngredientRow({
       <button
         type="button"
         onClick={onRemove}
-        className="text-red-500 p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors shrink-0"
+        className="text-red-500 min-w-9 min-h-10 md:min-w-0 md:min-h-0 p-2 -mr-2 md:mr-0 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors shrink-0"
+        aria-label="Remove ingredient"
       >
         &times;
       </button>
@@ -356,7 +363,8 @@ function DirectionRow({
     >
       <button
         type="button"
-        className="mt-2 p-1 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300"
+        className="touch-none mt-0.5 md:mt-2 px-1 py-2.5 md:p-1 -ml-1 md:ml-0 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300 shrink-0"
+        aria-label="Move step"
         {...dragHandleProps}
         {...dragHandleListeners}
       >
@@ -365,8 +373,8 @@ function DirectionRow({
       <span className="mt-2 font-medium text-gray-500 dark:text-gray-400 w-6">
         {index + 1}.
       </span>
-      <textarea
-        className="flex-grow border dark:border-zinc-800 rounded-md px-3 py-2 bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+      <AutoGrowTextarea
+        className="flex-grow min-w-0 border dark:border-zinc-800 rounded-md px-3 py-2 bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
         rows={2}
         value={step}
         onChange={(e) => onUpdate?.(e.target.value)}
@@ -375,7 +383,8 @@ function DirectionRow({
       <button
         type="button"
         onClick={onRemove}
-        className="text-red-500 p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+        className="text-red-500 min-w-9 min-h-10 md:min-w-0 md:min-h-0 p-2 -mr-2 md:mr-0 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors shrink-0"
+        aria-label="Remove step"
       >
         &times;
       </button>
@@ -451,10 +460,11 @@ function GroupContainer({
       className={`border dark:border-zinc-800 rounded-lg p-4 bg-gray-50 dark:bg-zinc-800/50 space-y-4 transition-colors ${isOverlay ? "shadow-2xl border-blue-400 dark:border-blue-500 z-50 cursor-grabbing" : ""}`}
     >
       <div className="flex justify-between items-center gap-2">
-        <div className="flex items-center gap-2 flex-grow">
+        <div className="flex items-center gap-2 flex-grow min-w-0">
           <button
             type="button"
-            className="p-1 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300"
+            className="touch-none px-1 py-2.5 md:p-1 -ml-1 md:ml-0 text-gray-400 cursor-grab active:cursor-grabbing hover:text-gray-600 dark:hover:text-gray-300 shrink-0"
+            aria-label="Move group"
             {...dragHandleProps}
             {...dragHandleListeners}
           >
@@ -463,7 +473,7 @@ function GroupContainer({
           <input
             type="text"
             placeholder="Group Name (e.g. Sauce)"
-            className="flex-grow font-semibold bg-transparent border-b border-gray-300 dark:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 outline-none px-1 py-1 text-gray-900 dark:text-gray-100 transition-colors"
+            className="flex-grow min-w-0 font-semibold bg-transparent border-b border-gray-300 dark:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 outline-none px-1 py-1 text-gray-900 dark:text-gray-100 transition-colors"
             value={group.name}
             onChange={(e) => onUpdateName?.(e.target.value)}
           />
@@ -471,9 +481,11 @@ function GroupContainer({
         <button
           type="button"
           onClick={onRemove}
-          className="text-red-500 dark:text-red-400 text-sm hover:underline"
+          className="p-2.5 -mr-2 md:p-0 md:mr-0 text-red-500 dark:text-red-400 text-sm hover:underline shrink-0"
+          aria-label="Remove group"
         >
-          Remove Group
+          <Trash2 className="md:hidden w-[18px] h-[18px]" />
+          <span className="hidden md:inline">Remove Group</span>
         </button>
       </div>
 
@@ -1348,7 +1360,7 @@ export default function RecipeForm({
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               Description
             </label>
-            <textarea
+            <AutoGrowTextarea
               className="mt-1 w-full border dark:border-zinc-800 rounded-md px-3 py-2 bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
               rows={2}
               value={description}
@@ -1380,7 +1392,7 @@ export default function RecipeForm({
                   </span>
                   <input
                     type="url"
-                    className="flex-1 border dark:border-zinc-800 rounded-md px-3 py-1 text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
+                    className="flex-1 border dark:border-zinc-800 rounded-md px-3 py-2 md:py-1 text-base md:text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none transition-colors"
                     value={pendingPhoto ? "" : photoUrl}
                     onChange={(e) => {
                       setPendingPhoto(null);
@@ -1521,7 +1533,8 @@ export default function RecipeForm({
                   <button
                     type="button"
                     onClick={() => removeTag(tag)}
-                    className="hover:opacity-70 font-bold transition-opacity"
+                    className="flex items-center justify-center w-9 h-9 -my-1 -mr-3 md:w-auto md:h-auto md:m-0 hover:opacity-70 font-bold transition-opacity"
+                    aria-label={`Remove tag ${tag}`}
                   >
                     &times;
                   </button>

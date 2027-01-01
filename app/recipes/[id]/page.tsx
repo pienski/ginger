@@ -140,7 +140,7 @@ export default async function RecipeDetailPage({ params, searchParams }: RecipeD
               </div>
             )}
             {recipe.description && (
-              <p className="text-base text-gray-600 dark:text-gray-400 italic line-clamp-2 hover:line-clamp-none transition-all cursor-default">
+              <p className="text-base text-gray-600 dark:text-gray-400 italic [@media(hover:hover)]:line-clamp-2 hover:line-clamp-none transition-all cursor-default">
                 {recipe.description}
               </p>
             )}
@@ -227,7 +227,7 @@ export default async function RecipeDetailPage({ params, searchParams }: RecipeD
         <div className="mb-8 flex gap-4 items-start bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-100 dark:border-yellow-900/20 rounded-xl p-5">
           <StickyNote className="w-5 h-5 text-yellow-600 dark:text-yellow-500 mt-0.5 shrink-0" />
           <div>
-            <h4 className="font-bold text-yellow-800 dark:text-yellow-400 text-[10px] uppercase tracking-wider mb-1">
+            <h4 className="font-bold text-yellow-800 dark:text-yellow-400 text-xs md:text-[10px] uppercase tracking-wider mb-1">
               Notes
             </h4>
             <div className="text-yellow-900 dark:text-yellow-200 text-base leading-relaxed markdown-content">

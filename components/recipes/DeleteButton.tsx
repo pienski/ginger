@@ -46,7 +46,7 @@ export default function DeleteButton({ recipeId, recipeTitle }: DeleteButtonProp
     <button
       onClick={handleDelete}
       disabled={isDeleting}
-      className="flex items-center gap-1.5 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-sm font-medium disabled:opacity-50 transition-colors"
+      className="flex items-center gap-1.5 py-2 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-sm font-medium disabled:opacity-50 transition-colors"
     >
       <Trash2 className="w-4 h-4" /> {isDeleting ? "Deleting..." : "Delete"}
     </button>

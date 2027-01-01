@@ -6,7 +6,7 @@ import { ProteinIcon } from "./ProteinBadge";
 
 const chip = (active: boolean) =>
   cn(
-    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+    "flex items-center gap-1.5 shrink-0 min-h-9 md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
     active
       ? "bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 border-gray-900 dark:border-gray-100"
       : "bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-zinc-800 hover:text-gray-900 dark:hover:text-gray-200",
