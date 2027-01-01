@@ -98,3 +98,13 @@ A recipe manager and meal planner for a few families. Each family has its own re
 - Logic in `lib/`, thin API routes.
 - JSON fields (`ingredients`, `tags`, `directions`) handled natively by Drizzle.
 - Every page, API route and server action must check the session and scope queries by `session.user.familyId`.
+
+### Browser testing
+
+- **The local `DATABASE_URL` is the production database.** There is no separate test database, so every
+  write, script and `drizzle-kit push` run locally affects real families.
+- Log in with the test account: `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` in `.env`. It has its own family.
+  Never test with, or change, another family's data.
+- **Delete every test record you create** (recipes, photos, planned meals, notes) before finishing, and
+  check that it is gone. If something can't be deleted, tell the user.
+- Don't mark test recipes as shared, and use only existing tags: both are visible to the other families.
