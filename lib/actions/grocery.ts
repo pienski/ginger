@@ -21,7 +21,7 @@ export interface RangeMeal {
 /**
  * The family's planned meals in the inclusive date range [fromISO, toISO], ordered by date.
  * Uses an inner join so deliberate "No meal" slots (null recipe_id) are excluded.
- * Returns full ingredient data so the grocery list can be built client-side.
+ * Returns full ingredient data, which /api/grocery turns into the grocery list.
  */
 export async function getPlannedMealsInRange(
   fromISO: string,

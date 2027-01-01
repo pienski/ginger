@@ -24,10 +24,9 @@ A modern, minimalist recipe manager and meal planner built for families and coup
 - **Families & Sharing**: Each family has its own private recipes, meal plan and notes, and can choose to share individual recipes with the other families.
 - **Weekly Meal Planner**: A Monday–Sunday calendar (days × meal categories) for assigning a recipe — and how many servings you'll cook — to each day's meals. Navigate freely between weeks — past weeks double as your meal history, since assigning a meal *is* the record.
 - **Smart Meal Suggestions**: When filling a slot, get ranked recipe suggestions that prioritize meals you haven't eaten recently while boosting your frequently-cooked favorites. Never-tried recipes surface too, and the picker filters to the slot's category with a "show all" toggle.
-- **Grocery List Builder**: Pick a date range across your meal plan — even one spanning several weeks — then choose which planned meals (and how many servings of each) to shop for. The app aggregates and scales the ingredients into a copy-pasteable Markdown checklist for your notes app.
+- **Grocery List Builder**: Pick a date range across your meal plan — even one spanning several weeks — then choose which planned meals (and how many servings of each) to shop for. The app scales the ingredients and uses an LLM to merge the same products from different recipes, even between Polish and English. You get a copy-pasteable Markdown checklist in Polish, with pantry staples (oils, spices, rice) listed separately.
 
 ### 🗺️ Roadmap (Upcoming)
-- **Smart Grocery Cleanup**: Use an LLM to refine the aggregated grocery list — merging similar items and filtering out pantry staples like spices.
 
 ---
 
@@ -51,7 +50,7 @@ Hosting your own instance of Ginger is straightforward, especially with Vercel a
 - A **GitHub** account.
 - A **Vercel** account (Free tier is sufficient).
 - A **Neon** account (for the Postgres database).
-- A **DeepSeek API Key** (for recipe parsing).
+- A **DeepSeek API Key** (for recipe parsing and grocery lists).
 
 ### 2. Preparation
 1.  **Fork this repository** to your own GitHub account.
@@ -67,7 +66,7 @@ Hosting your own instance of Ginger is straightforward, especially with Vercel a
 4.  **Configure Environment Variables**:
     Add the following in the Vercel project settings:
     - `DEEPSEEK_API_KEY`: Your DeepSeek API key.
-    - `DEEPSEEK_MODEL`: Optional. The DeepSeek model used for recipe parsing (default: `deepseek-flash`).
+    - `DEEPSEEK_MODEL`: Optional. The DeepSeek model used for recipe parsing and grocery lists (default: `deepseek-flash`).
     - `CATEGORIES`: A comma-separated list of tags to be prioritized as categories (e.g., `Breakfast,Dinner,Dessert`). These will always appear first in filters and suggestions.
     - `NEXTAUTH_SECRET`: The secret you generated.
     - `NEXTAUTH_URL`: Your production URL (e.g., `https://your-app.vercel.app`).

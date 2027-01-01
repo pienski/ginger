@@ -38,6 +38,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │       ├── parse/              # LLM recipe parsing
 │       ├── upload/             # Recipe photo upload
 │       ├── meal-plan/          # Assign / clear meal slots
+│       ├── grocery/            # Grocery list (LLM)
 │       ├── notes/              # CRUD for notes
 │       └── settings/           # User and family settings
 ├── components/
@@ -57,6 +58,7 @@ A recipe manager and meal planner for a few families. Each family has its own re
 │   ├── admin.ts                # Admin operations
 │   ├── rate-limit.ts           # Login throttling
 │   ├── placeholder.ts          # Pictures drawn for recipes without a photo
+│   ├── pantry.ts               # Staples listed separately on the grocery list
 │   ├── photos.ts               # Recipe photo storage (Vercel Blob)
 │   └── utils.ts                # Shared utilities
 ├── scripts/manage-users.ts     # CLI for users and families

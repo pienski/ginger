@@ -1,7 +1,7 @@
-import { deepseek } from "@ai-sdk/deepseek";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { PROTEINS } from "../protein";
+import { model } from "./model";
 
 const ingredientSchema = z.object({
   name: z
@@ -86,12 +86,9 @@ const recipeSchema = z.object({
     .describe("The original URL if found in the text"),
 });
 
-// "deepseek-flash" always points to the latest Flash version.
-const MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
-
 export async function parseRecipe(text: string) {
   const { object } = await generateObject({
-    model: deepseek(MODEL),
+    model,
     schema: recipeSchema,
     system:
       "You are an expert chef and recipe editor. Extract a structured recipe from the provided text. " +

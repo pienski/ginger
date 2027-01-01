@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ClipboardList, Copy } from "lucide-react";
+import { Check, ClipboardList, Copy, Loader2 } from "lucide-react";
 import { cn, getTagStyles } from "@/lib/utils";
 import { addDays, formatWeekdayShort, getTodayISO } from "@/lib/dates";
-import { buildGroceryMarkdown, type GroceryMeal } from "@/lib/markdown/grocery";
 import type { RangeMeal } from "@/lib/actions/grocery";
 
 interface GroceryBuilderProps {
@@ -35,7 +34,10 @@ export default function GroceryBuilder({
   const [servingsById, setServingsById] = useState<Record<string, number>>(() =>
     Object.fromEntries(meals.map((m) => [mealKey(m), m.servings])),
   );
-  const [showOutput, setShowOutput] = useState(false);
+  // The generated list, with the request it was made for
+  const [result, setResult] = useState<{ markdown: string; request: string } | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
   // Re-align the default range to the client's local "today" when the server
@@ -89,34 +91,49 @@ export default function GroceryBuilder({
   const toggleAll = () =>
     setSelected(allSelected ? new Set() : new Set(meals.map(mealKey)));
 
-  const selectedMeals: GroceryMeal[] = useMemo(
+  const request = useMemo(
     () =>
-      meals
-        .filter((m) => selected.has(mealKey(m)))
-        .map((m) => ({
-          title: m.title,
-          baseServings: m.baseServings,
-          servings: servingsById[mealKey(m)] ?? m.servings,
-          ingredients: m.ingredients,
-        })),
-    [meals, selected, servingsById],
+      JSON.stringify({
+        from,
+        to,
+        meals: meals
+          .filter((m) => selected.has(mealKey(m)))
+          .map((m) => ({
+            date: m.date,
+            category: m.category,
+            servings: servingsById[mealKey(m)] ?? m.servings,
+          })),
+      }),
+    [from, to, meals, selected, servingsById],
   );
+  const isOutdated = result !== null && result.request !== request;
+  const canGenerate = selected.size > 0 && !isGenerating;
 
-  // Output is derived from the current selection/servings; "Generate" just reveals
-  // it, after which it stays in sync with any later tweaks.
-  const markdown = useMemo(
-    () => buildGroceryMarkdown(selectedMeals, { from: fromDate, to: toDate }),
-    [selectedMeals, fromDate, toDate],
-  );
-
-  const generate = () => {
-    setShowOutput(true);
+  const generate = async () => {
+    setIsGenerating(true);
+    setFailed(false);
     setCopied(false);
+    try {
+      const res = await fetch("/api/grocery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: request,
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { markdown } = await res.json();
+      setResult({ markdown, request });
+    } catch (err) {
+      console.error("Failed to generate grocery list:", err);
+      setFailed(true);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const copy = async () => {
+    if (!result) return;
     try {
-      await navigator.clipboard.writeText(markdown);
+      await navigator.clipboard.writeText(result.markdown);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -301,20 +318,32 @@ export default function GroceryBuilder({
           {/* Generate */}
           <button
             onClick={generate}
-            disabled={selectedMeals.length === 0}
+            disabled={!canGenerate}
             className={cn(
               "mt-6 w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold transition-colors",
-              selectedMeals.length === 0
+              !canGenerate
                 ? "bg-gray-100 text-gray-400 dark:bg-zinc-800 dark:text-gray-600 cursor-not-allowed"
                 : "bg-blue-600 text-white hover:bg-blue-700",
             )}
           >
-            <ClipboardList className="w-4 h-4" />
-            Generate grocery list
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Generating…
+              </>
+            ) : (
+              <>
+                <ClipboardList className="w-4 h-4" /> Generate grocery list
+              </>
+            )}
           </button>
+          {failed && (
+            <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+              Could not generate the list. Please try again.
+            </p>
+          )}
 
           {/* Output */}
-          {showOutput && (
+          {result && (
             <div className="mt-6 rounded-xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
               <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-900">
                 <span className="text-sm font-semibold">Grocery list (Markdown)</span>
@@ -333,10 +362,15 @@ export default function GroceryBuilder({
                   )}
                 </button>
               </div>
+              {isOutdated && !isGenerating && (
+                <p className="px-4 py-2 text-sm text-amber-700 dark:text-amber-400 border-b border-gray-100 dark:border-zinc-800">
+                  You changed the meals or servings. Generate again to update the list.
+                </p>
+              )}
               <textarea
                 readOnly
-                value={markdown}
-                rows={Math.min(28, markdown.split("\n").length + 1)}
+                value={result.markdown}
+                rows={Math.min(40, result.markdown.split("\n").length + 1)}
                 onFocus={(e) => e.currentTarget.select()}
                 className="w-full p-4 font-mono text-sm bg-white dark:bg-zinc-950 text-gray-800 dark:text-gray-200 resize-y focus:outline-none"
               />
